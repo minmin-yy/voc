@@ -8,7 +8,7 @@ from sqlalchemy import exists
 from ..db import db
 from ..models import AnalysisResult, DatasetInfo
 from ..services.complaint_analyzer import analyze_dataset_info, generate_complaint_insight, llm_settings
-from ..services.taxonomy import enrich_analysis, rule_insight, rule_tag
+from ..services.taxonomy import enrich_analysis, rule_insight, rule_tag, safety_hit_terms
 
 bp = Blueprint("analysis", __name__, url_prefix="/api/analysis")
 
@@ -16,6 +16,21 @@ CACHE_CANDIDATES = [
     Path(__file__).resolve().parents[3] / "seed" / "voc_demo_analysis.json",
     Path(__file__).resolve().parents[2] / "seed" / "voc_demo_analysis.json",
 ]
+
+
+
+def _safety_rule(records: list[dict]) -> dict:
+    """规则词典命中，独立于模型：漏电/起火/烫伤/爆炸等一律 P0。"""
+    terms: list[str] = []
+    count = 0
+    for rec in records:
+        hits = safety_hit_terms(rec.get("content") or rec.get("text") or "")
+        if hits:
+            count += 1
+            for word in hits:
+                if word not in terms:
+                    terms.append(word)
+    return {"hit": bool(count), "count": count, "terms": terms, "independent_of_model": True}
 
 
 def _cache():
@@ -120,6 +135,7 @@ def complaint_insights():
 
     return jsonify({
         **insight,
+        "safety_rule": _safety_rule(records),
         "sample_count": len(records),
         "provider": settings["provider"] if source == "live" else ("缓存" if source == "cache" else "规则"),
         "model": settings["model"] if source == "live" else source,

@@ -122,7 +122,54 @@ def load():
             ))
             db.session.commit()
 
-        print(f"seeded voc={imported} skipped_dup={skipped} safety_cards={len(safety_rows)}")
+        coat_rows = (
+            DatasetInfo.query
+            .filter(DatasetInfo.brand == "暖熊厨电", DatasetInfo.category_l3 == "电饭煲")
+            .filter(DatasetInfo.customer_transcript.ilike("%涂层%"))
+            .all()
+        )
+        if coat_rows:
+            ev = [r.id for r in coat_rows]
+            db.session.add(ActionCard(
+                title="暖熊厨电 · 电饭煲内胆涂层脱落",
+                issue_key="电饭煲|涂层",
+                brand="暖熊厨电",
+                category_l3="电饭煲",
+                owner_dept="品质部",
+                priority="P1",
+                risk_score=200 + len(ev),
+                evidence_ids=ev,
+                root_cause_hypothesis="7–10 月涂层脱落原声持续上升，怀疑某批次不粘涂层工艺或来料变更，待改进措施落地后观察是否回落。",
+                suggestions=["追溯 7 月后内胆供应商批次", "暂停问题批次出货", "详情页与客服同步涂层保修口径"],
+                status="待验证",
+                baseline_count=len(ev),
+            ))
+
+        break_rows = (
+            DatasetInfo.query
+            .filter(DatasetInfo.brand == "青禾生活", DatasetInfo.category_l3 == "破壁机")
+            .filter(DatasetInfo.customer_transcript.ilike("%破损%") | DatasetInfo.customer_transcript.ilike("%碎了%") | DatasetInfo.customer_transcript.ilike("%裂了%"))
+            .all()
+        )
+        if break_rows:
+            ev = [r.id for r in break_rows]
+            db.session.add(ActionCard(
+                title="青禾生活 · 破壁机到货破损与客服不回",
+                issue_key="破壁机|破损|客服",
+                brand="青禾生活",
+                category_l3="破壁机",
+                owner_dept="仓储物流",
+                priority="P2",
+                risk_score=80 + len(ev),
+                evidence_ids=ev,
+                root_cause_hypothesis="京东渠道 9 月集中出现杯体破损，同时客服响应缺失，物流包装与售后协同都需补位。",
+                suggestions=["加厚杯体包装与防撞衬垫", "破损来访 2 小时内必回并先行补发"],
+                status="已关闭",
+                baseline_count=len(ev),
+            ))
+        db.session.commit()
+
+        print(f"seeded voc={imported} skipped_dup={skipped} safety={len(safety_rows)} coat={len(coat_rows)} break={len(break_rows)}")
 
 
 if __name__ == "__main__":

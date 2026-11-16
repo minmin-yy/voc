@@ -23,11 +23,15 @@ DATASET_DETAIL_FIELDS = (
     "price_band", "paid_amount", "original_amount", "platform", "promo_type",
     "warranty_status", "is_gift", "complaint_time", "duration_to_complaint",
     "product_season", "complaint_season", "lifecycle_stage", "qa_answers", "created_at",
+    "brand", "shop_name", "item_title", "item_url", "source_sentiment", "source_voc_type",
+    "customer_transcript_raw",
 )
 ANALYSIS_DETAIL_FIELDS = (
     "id", "dataset_info_id", "function_tag_l1", "function_tag_l2", "production_stage",
     "production_substage", "part_category", "part_name", "evaluation_level", "emotion_dimension",
     "problem_nature", "keyword_cluster", "appeal_intent", "created_at",
+    "voc_type", "sentiment", "severity", "is_safety", "safety_rule_hit", "safety_rule_terms",
+    "owner_dept", "owner_depts", "insights", "purchase_barrier", "model_name",
 )
 
 

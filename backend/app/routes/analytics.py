@@ -133,7 +133,11 @@ def _query_rows():
             "sentiment": getattr(analyzed, "sentiment", None) if analyzed else None,
             "severity": getattr(analyzed, "severity", None) if analyzed else None,
             "is_safety": bool(getattr(analyzed, "is_safety", False)) if analyzed else False,
+            "safety_rule_hit": bool(getattr(analyzed, "safety_rule_hit", False)) if analyzed else False,
+            "safety_rule_terms": getattr(analyzed, "safety_rule_terms", None) or [] if analyzed else [],
             "owner_dept": getattr(analyzed, "owner_dept", None) if analyzed else None,
+            "owner_depts": getattr(analyzed, "owner_depts", None) or ([getattr(analyzed, "owner_dept", None)] if analyzed and getattr(analyzed, "owner_dept", None) else []) if analyzed else [],
+            "insights": getattr(analyzed, "insights", None) or [] if analyzed else [],
             "purchase_barrier": getattr(analyzed, "purchase_barrier", None) or [] if analyzed else [],
         })
     return rows
@@ -173,10 +177,16 @@ def _complaint(row: dict) -> dict:
         "qa_answers": row.get("qa_answers") or [],
         "voc_type": row.get("voc_type"),
         "is_safety": bool(row.get("is_safety")),
+        "safety_rule_hit": bool(row.get("safety_rule_hit") or row.get("is_safety")),
+        "safety_rule_terms": row.get("safety_rule_terms") or [],
         "severity": row.get("severity"),
         "brand": row.get("brand"),
         "part_name": row.get("part_name") or [],
         "owner_dept": row.get("owner_dept"),
+        "owner_depts": row.get("owner_depts") or ([row.get("owner_dept")] if row.get("owner_dept") else []),
+        "insights": row.get("insights") or [],
+        "function_tag_l2": row.get("function_tag_l2") or [],
+        "item_title": row.get("item_title"),
     }
 
 
@@ -553,6 +563,78 @@ def cockpit():
         "typeTrend": type_trend,
         "totals": {"all": len(rows), "analyzed": sum(1 for row in rows if row.get("function_tag_l1"))},
     }, {"month": end})
+
+
+
+@bp.get("/analysis/presales")
+def presales_insights():
+    """咨询与购买阻力：按品类聚合售前主题、关联商品，并给出缓存的详情页补充与客服话术。"""
+    from ..services.taxonomy import classify_barriers, presales_copy
+
+    rows = _query_rows()
+    consults = []
+    for row in rows:
+        text = row.get("text") or ""
+        barriers = row.get("purchase_barrier") or classify_barriers(text)
+        is_consult = (row.get("voc_type") == "T1") or (row.get("source_voc_type") and "咨询" in (row.get("source_voc_type") or "")) or (barriers and row.get("evaluation_level") == "疑问")
+        if not is_consult:
+            # still keep if clearly a presale question theme and not a fault-heavy complaint
+            if barriers and row.get("voc_type") not in {"T3", "T5", "T6", "T2"}:
+                is_consult = True
+        if not is_consult:
+            continue
+        themes = barriers or classify_barriers(text) or ["其他咨询"]
+        consults.append({**row, "themes": themes})
+
+    total = len(rows)
+    theme_counter = Counter()
+    by_category = defaultdict(lambda: {"themes": Counter(), "products": defaultdict(Counter), "samples": defaultdict(list)})
+    for row in consults:
+        bucket = by_category[row.get("category_l3") or "未分类"]
+        product = row.get("item_title") or row.get("sku") or "未标明商品"
+        for theme in row["themes"]:
+            theme_counter[theme] += 1
+            bucket["themes"][theme] += 1
+            bucket["products"][theme][(product, row.get("brand") or "")] += 1
+            if len(bucket["samples"][theme]) < 3:
+                bucket["samples"][theme].append({
+                    "id": row["id"],
+                    "text": row.get("text") or "",
+                    "brand": row.get("brand"),
+                    "item_title": row.get("item_title"),
+                    "platform": row.get("platform"),
+                    "time": row["time"].isoformat(sep=" ", timespec="minutes") if row.get("time") else None,
+                })
+
+    # recount unique consults per category
+    unique_by_cat = Counter(row.get("category_l3") or "未分类" for row in consults)
+    categories = []
+    for cat, _count in unique_by_cat.most_common():
+        bucket = by_category[cat]
+        themes = []
+        for name, count in bucket["themes"].most_common():
+            copy = presales_copy(name, cat)
+            themes.append({
+                "theme": name,
+                "count": count,
+                "products": [
+                    {"item_title": title, "brand": brand, "count": n}
+                    for (title, brand), n in bucket["products"][name].most_common(5)
+                ],
+                "samples": bucket["samples"].get(name) or [],
+                "faq": copy["faq"],
+                "script": copy["script"],
+            })
+        categories.append({"category_l3": cat, "count": unique_by_cat[cat], "themes": themes})
+
+    return _response("/api/v1/analysis/presales", {
+        "total_voc": total,
+        "consult_count": len(consults),
+        "consult_share": round(len(consults) * 100 / total, 1) if total else 0,
+        "top_themes": [{"theme": name, "count": count} for name, count in theme_counter.most_common()],
+        "categories": categories,
+        "cached": True,
+    })
 
 
 @bp.get("/data-import/options")
