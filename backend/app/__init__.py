@@ -27,12 +27,14 @@ def create_app(config_class=Config) -> Flask:
     from .routes.analysis import bp as analysis_bp
     from .routes.reviews import bp as reviews_bp
     from .routes.analytics import bp as analytics_bp
+    from .routes.actions import bp as actions_bp
 
     app.register_blueprint(health_bp, url_prefix="/api")
     app.register_blueprint(dataset_bp)
     app.register_blueprint(analysis_bp)
     app.register_blueprint(reviews_bp)
     app.register_blueprint(analytics_bp)
+    app.register_blueprint(actions_bp)
 
     # 确保业务表存在（已存在的表不受影响）
     with app.app_context():
@@ -66,6 +68,40 @@ def create_app(config_class=Config) -> Flask:
                 END IF;
             END $$;
         """))
+        extra_columns = {
+            "dataset_info": [
+                "source_voc_id TEXT",
+                "brand TEXT",
+                "shop_name TEXT",
+                "item_title TEXT",
+                "item_url TEXT",
+                "source_sentiment TEXT",
+                "source_voc_type TEXT",
+                "customer_transcript_raw TEXT",
+                "turns SMALLINT",
+                "import_batch_id BIGINT",
+            ],
+            "analysis_result": [
+                "voc_type TEXT",
+                "sentiment TEXT",
+                "severity SMALLINT",
+                "is_safety BOOLEAN DEFAULT false",
+                "owner_dept TEXT",
+                "attribution_confidence TEXT",
+                "purchase_barrier TEXT[]",
+                "selling_point TEXT[]",
+                "insights JSONB",
+                "model_name TEXT",
+            ],
+        }
+        for table, cols in extra_columns.items():
+            for col in cols:
+                name = col.split()[0]
+                db.session.execute(text(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {col}"))
+        db.session.execute(text(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_dataset_info_source_voc_id "
+            "ON dataset_info (source_voc_id) WHERE source_voc_id IS NOT NULL"
+        ))
         db.session.commit()
 
     return app

@@ -38,3 +38,26 @@ class Config:
     MIMO_API_KEY = os.getenv("MIMO_API_KEY", "")
     MIMO_BASE_URL = os.getenv("MIMO_BASE_URL", "https://api.xiaomimimo.com/v1")
     MIMO_MODEL = os.getenv("MIMO_MODEL", "mimo-v2.5-pro")
+
+    @staticmethod
+    def llm_credentials():
+        """Prefer AGENT_* (DeepSeek / OpenAI-compatible), fall back to MIMO_*."""
+        agent_key = os.getenv("AGENT_API_KEY", "").strip()
+        mimo_key = os.getenv("MIMO_API_KEY", "").strip()
+        if agent_key:
+            key = agent_key
+            base = os.getenv("AGENT_BASE_URL") or os.getenv("MIMO_BASE_URL") or "https://api.deepseek.com"
+            model = os.getenv("AGENT_MODEL") or os.getenv("MIMO_MODEL") or "deepseek-chat"
+        else:
+            key = mimo_key
+            base = os.getenv("MIMO_BASE_URL") or os.getenv("AGENT_BASE_URL") or "https://api.xiaomimimo.com/v1"
+            model = os.getenv("MIMO_MODEL") or os.getenv("AGENT_MODEL") or "mimo-v2.5-pro"
+        blob = f"{base} {model}".lower()
+        if "deepseek" in blob:
+            provider = "DeepSeek"
+        elif "mimo" in blob or "xiaomi" in blob:
+            provider = "Xiaomi MiMo"
+        else:
+            provider = "OpenAI-compatible"
+        return {"api_key": key, "base_url": base, "model": model, "provider": provider}
+

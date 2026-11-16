@@ -2,7 +2,7 @@
 
 对应 schema.sql 中的 dataset_info 表。
 """
-from sqlalchemy import BigInteger, Boolean, DateTime, Numeric, String, Text, func
+from sqlalchemy import BigInteger, Boolean, DateTime, Integer, Numeric, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -18,6 +18,16 @@ class DatasetInfo(db.Model):
 
     # 商品目录中的原始商品 ID；用于从 product_catalog 自动补齐 SKU 和品类。
     source_product_id: Mapped[str | None] = mapped_column(String(50), index=True)
+    source_voc_id: Mapped[str | None] = mapped_column(String(64), unique=True, index=True)
+    brand: Mapped[str | None] = mapped_column(String(50), index=True)
+    shop_name: Mapped[str | None] = mapped_column(String(100))
+    item_title: Mapped[str | None] = mapped_column(Text)
+    item_url: Mapped[str | None] = mapped_column(Text)
+    source_sentiment: Mapped[str | None] = mapped_column(String(20))
+    source_voc_type: Mapped[str | None] = mapped_column(String(30))
+    customer_transcript_raw: Mapped[str | None] = mapped_column(Text)
+    turns: Mapped[int | None] = mapped_column(Integer)
+    import_batch_id: Mapped[int | None] = mapped_column(BigInteger)
 
     # 客户原文与来源渠道
     customer_transcript: Mapped[str] = mapped_column(Text, nullable=False)

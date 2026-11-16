@@ -108,7 +108,10 @@ def run_chat(payload, client=None):
         for _ in range(6):
             if time.monotonic() - started > 80:
                 break
-            completion = client.chat.completions.create(model=current_app.config["AGENT_MODEL"], messages=messages, tools=definitions(), max_completion_tokens=2200)
+            try:
+                completion = client.chat.completions.create(model=current_app.config["AGENT_MODEL"], messages=messages, tools=definitions(), max_tokens=2200)
+            except TypeError:
+                completion = client.chat.completions.create(model=current_app.config["AGENT_MODEL"], messages=messages, tools=definitions(), max_completion_tokens=2200)
             message = completion.choices[0].message
             calls = message.tool_calls or []
             if not calls:

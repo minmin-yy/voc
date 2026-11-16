@@ -2,8 +2,8 @@
 
 对应 schema.sql 中的 analysis_result 表。
 """
-from sqlalchemy import BigInteger, DateTime, ForeignKey, String, Text, func
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..db import db
@@ -42,6 +42,17 @@ class AnalysisResult(db.Model):
     created_at: Mapped[object] = mapped_column(
         DateTime, nullable=False, server_default=func.now()
     )
+
+    voc_type: Mapped[str | None] = mapped_column(String(10), index=True)
+    sentiment: Mapped[str | None] = mapped_column(String(10))
+    severity: Mapped[int | None] = mapped_column(Integer)
+    is_safety: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    owner_dept: Mapped[str | None] = mapped_column(String(50))
+    attribution_confidence: Mapped[str | None] = mapped_column(String(10))
+    purchase_barrier: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    selling_point: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    insights: Mapped[object | None] = mapped_column(JSONB)
+    model_name: Mapped[str | None] = mapped_column(String(80))
 
     dataset_info: Mapped["DatasetInfo"] = relationship(backref="analysis_results")
 

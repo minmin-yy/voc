@@ -14,7 +14,8 @@ SYSTEM_PROMPT = """你是小家电行业的客诉数据分析专家。
 2. function_tag_l1 保存 C1-C10 编码，function_tag_l2 只能选择该编码下的子标签。
 3. 诉求不明确时，结合主要表达选择最接近的诉求；普通负面反馈优先归为“改进建议”。
 4. evaluation_level 只能从“好评、中评、差评、疑问、无意义”中选择；不要使用“投诉、愤怒、失望”作为评价等级。
-5. emotion_dimension 只能从“快乐、悲伤、愤怒、恐惧、厌恶”中选择，表示评价文字的主要情绪。
+5. emotion_dimension 只能从“快乐、悲伤、愤怒、恐惧、厌恶、平静”中选择；售前咨询、中性提问优先选“平静”。
+7. 售前咨询（问参数、功能、能不能做某事、有没有优惠）的 appeal_intent 必须为“咨询答疑”，evaluation_level 为“疑问”，不要当成产品改进建议。
 6. 只返回 Schema 要求的数据，不复述客户隐私或输出额外说明。
 """
 
@@ -26,21 +27,31 @@ class ComplaintInsight(BaseModel):
     suggestions: list[str] = Field(min_length=2, max_length=6)
 
 
+def llm_settings() -> dict:
+    from ..config import Config
+    return Config.llm_credentials()
+
+
 def _client() -> OpenAI:
-    api_key = current_app.config.get("MIMO_API_KEY")
-    if not api_key:
-        raise RuntimeError("未配置 MIMO_API_KEY")
-    return OpenAI(api_key=api_key, base_url=current_app.config["MIMO_BASE_URL"])
+    settings = llm_settings()
+    if not settings["api_key"]:
+        raise RuntimeError("未配置 AGENT_API_KEY 或 MIMO_API_KEY")
+    return OpenAI(api_key=settings["api_key"], base_url=settings["base_url"], timeout=60, max_retries=1)
 
 
 def _create_json(messages, max_completion_tokens=4096) -> str:
-    completion = _client().chat.completions.create(
-        model=current_app.config["MIMO_MODEL"],
-        messages=messages,
-        response_format={"type": "json_object"},
-        max_completion_tokens=max_completion_tokens,
-        temperature=0,
-    )
+    settings = llm_settings()
+    client = _client()
+    kwargs = {
+        "model": settings["model"],
+        "messages": messages,
+        "response_format": {"type": "json_object"},
+        "temperature": 0,
+    }
+    try:
+        completion = client.chat.completions.create(**kwargs, max_tokens=max_completion_tokens)
+    except TypeError:
+        completion = client.chat.completions.create(**kwargs, max_completion_tokens=max_completion_tokens)
     return completion.choices[0].message.content or ""
 
 
@@ -53,11 +64,11 @@ def _fill_required_defaults(raw: dict) -> dict:
     if not normalized.get("evaluation_level"):
         normalized["evaluation_level"] = "疑问"
     if not normalized.get("emotion_dimension"):
-        normalized["emotion_dimension"] = "恐惧"
+        normalized["emotion_dimension"] = "平静" if is_question else "厌恶"
     if not normalized.get("problem_nature"):
         normalized["problem_nature"] = "功能不符"
     if not normalized.get("appeal_intent"):
-        normalized["appeal_intent"] = "改进建议"
+        normalized["appeal_intent"] = "咨询答疑" if is_question else "改进建议"
     if not normalized.get("function_tag_l1"):
         normalized["function_tag_l1"] = "C10"
     l2 = normalized.get("function_tag_l2") or []
@@ -115,7 +126,7 @@ def analyze_dataset_info(dataset_info) -> ComplaintAnalysis:
                 {"role": "assistant", "content": content},
                 {"role": "user", "content": "返回内容未通过 Schema 校验，请修正后只返回完整 JSON：" + str(exc)[:1200]},
             ])
-    raise RuntimeError(f"MiMo 结构化结果校验失败：{last_error}")
+    raise RuntimeError(f"模型结构化结果校验失败：{last_error}")
 
 
 def generate_complaint_insight(label: str, records: list[dict]) -> ComplaintInsight:
@@ -153,4 +164,4 @@ def generate_complaint_insight(label: str, records: list[dict]) -> ComplaintInsi
                 {"role": "assistant", "content": content},
                 {"role": "user", "content": "JSON 未通过 Schema 校验，请修正并只返回完整 JSON：" + str(exc)[:1000]},
             ])
-    raise RuntimeError(f"MiMo 洞察结果校验失败：{last_error}")
+    raise RuntimeError(f"模型洞察结果校验失败：{last_error}")

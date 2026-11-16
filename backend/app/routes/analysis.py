@@ -1,20 +1,78 @@
-"""客诉智能分析接口：POST /api/analysis/run。"""
+"""客诉智能分析接口：POST /api/analysis/run、POST /api/analysis/insights。"""
+import json
+from pathlib import Path
+
 from flask import Blueprint, current_app, jsonify, request
 from sqlalchemy import exists
 
 from ..db import db
 from ..models import AnalysisResult, DatasetInfo
-from ..services.complaint_analyzer import analyze_dataset_info, generate_complaint_insight
+from ..services.complaint_analyzer import analyze_dataset_info, generate_complaint_insight, llm_settings
+from ..services.taxonomy import enrich_analysis, rule_insight, rule_tag
 
 bp = Blueprint("analysis", __name__, url_prefix="/api/analysis")
+
+CACHE_CANDIDATES = [
+    Path(__file__).resolve().parents[3] / "seed" / "voc_demo_analysis.json",
+    Path(__file__).resolve().parents[2] / "seed" / "voc_demo_analysis.json",
+]
+
+
+def _cache():
+    for path in CACHE_CANDIDATES:
+        if path.exists():
+            try:
+                return json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                return {}
+    return {}
+
+
+def _analysis_columns():
+    return {column.name for column in AnalysisResult.__table__.columns} - {"id", "created_at"}
+
+
+def _cached_tag(item: DatasetInfo) -> dict | None:
+    cache = _cache()
+    by_id = cache.get("by_source_voc_id") or {}
+    by_text = cache.get("by_transcript") or {}
+    if item.source_voc_id and item.source_voc_id in by_id:
+        return by_id[item.source_voc_id]
+    text = (item.customer_transcript or "").strip()
+    if text and text in by_text:
+        return by_text[text]
+    return None
+
+
+def _build_result_payload(item: DatasetInfo, structured=None, source="live") -> dict:
+    if structured is not None:
+        payload = structured.model_dump() if hasattr(structured, "model_dump") else dict(structured)
+    else:
+        payload = _cached_tag(item) or rule_tag(
+            item.customer_transcript or "",
+            category_l3=item.category_l3,
+            source_voc_type=getattr(item, "source_voc_type", None),
+            source_sentiment=getattr(item, "source_sentiment", None),
+        )
+        source = payload.get("model_name") or "rule/cache"
+    payload = enrich_analysis(
+        item.customer_transcript or "",
+        payload,
+        category_l3=item.category_l3,
+        source_voc_type=getattr(item, "source_voc_type", None),
+        source_sentiment=getattr(item, "source_sentiment", None),
+    )
+    payload["model_name"] = payload.get("model_name") or source
+    allowed = _analysis_columns()
+    return {k: v for k, v in payload.items() if k in allowed}
 
 
 @bp.post("/insights")
 def complaint_insights():
-    """根据当前前端节点对应的数据库记录生成聚合 AI 洞察。"""
     body = request.get_json(silent=True) or {}
     label = str(body.get("label") or "当前客诉集合").strip()[:200]
     raw_ids = body.get("dataset_info_ids")
+    prefer_cache = bool(body.get("use_cache", True))
     if not isinstance(raw_ids, list):
         return jsonify({"error": "dataset_info_ids 必须是数组"}), 400
     try:
@@ -43,22 +101,34 @@ def complaint_insights():
     if not records:
         return jsonify({"error": "没有找到可分析的客诉记录"}), 404
 
-    try:
-        insight = generate_complaint_insight(label, records)
-    except Exception as exc:  # noqa: BLE001 - 转为清晰的上游服务错误
-        current_app.logger.exception("MiMo 聚合洞察失败")
-        return jsonify({"error": f"MiMo AI 洞察失败：{str(exc)[:500]}"}), 502
+    settings = llm_settings()
+    cached = (_cache().get("insights") or {}).get(label)
+    insight = None
+    source = "cache"
+    if prefer_cache and cached:
+        insight = cached
+        source = "cache"
+    else:
+        try:
+            generated = generate_complaint_insight(label, records)
+            insight = generated.model_dump()
+            source = "live"
+        except Exception:
+            current_app.logger.exception("聚合洞察失败，回退缓存/规则")
+            insight = cached or rule_insight(label, records)
+            source = "cache" if cached else "rule"
+
     return jsonify({
-        **insight.model_dump(),
+        **insight,
         "sample_count": len(records),
-        "provider": "Xiaomi MiMo",
-        "model": current_app.config["MIMO_MODEL"],
+        "provider": settings["provider"] if source == "live" else ("缓存" if source == "cache" else "规则"),
+        "model": settings["model"] if source == "live" else source,
+        "cached": source != "live",
     })
 
 
 @bp.post("/run")
 def run_analysis():
-    """依次分析尚未生成 analysis_result 的数据，单条提交以保留已完成进度。"""
     body = request.get_json(silent=True) or {}
     try:
         limit = int(body.get("limit", 100))
@@ -66,6 +136,7 @@ def run_analysis():
         return jsonify({"error": "limit 必须是整数"}), 400
     if not 1 <= limit <= 1000:
         return jsonify({"error": "limit 必须在 1 到 1000 之间"}), 400
+    prefer_cache = bool(body.get("use_cache", True))
 
     pending = (
         DatasetInfo.query
@@ -79,17 +150,27 @@ def run_analysis():
     for item in pending:
         current_app.logger.info("开始分析 dataset_info_id=%s", item.id)
         try:
-            structured = analyze_dataset_info(item)
-            db.session.add(AnalysisResult(dataset_info_id=item.id, **structured.model_dump()))
+            structured = None
+            source = "live"
+            cached = _cached_tag(item) if prefer_cache else None
+            if cached:
+                structured = cached
+                source = "cache"
+            else:
+                try:
+                    structured = analyze_dataset_info(item)
+                except Exception as exc:
+                    current_app.logger.warning("模型打标失败，使用规则兜底 dataset_info_id=%s: %s", item.id, exc)
+                    structured = None
+                    source = "rule"
+            payload = _build_result_payload(item, structured, source=source)
+            db.session.add(AnalysisResult(dataset_info_id=item.id, **payload))
             db.session.commit()
             analyzed += 1
-            current_app.logger.info("分析成功 dataset_info_id=%s", item.id)
-        except Exception as exc:  # noqa: BLE001 - 单条失败不应中断整个批次
+        except Exception as exc:  # noqa: BLE001
             db.session.rollback()
             current = str(exc).strip() or exc.__class__.__name__
-            current_app.logger.error(
-                "分析失败 dataset_info_id=%s: %s", item.id, current.splitlines()[0]
-            )
+            current_app.logger.error("分析失败 dataset_info_id=%s: %s", item.id, current.splitlines()[0])
             errors.append({"dataset_info_id": item.id, "error": current[:500]})
 
     remaining = (

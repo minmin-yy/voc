@@ -64,6 +64,48 @@ def lookup_catalog_product(source_product_id: str) -> dict | None:
         conn.close()
 
 
+def lookup_lite_product(source_product_id: str) -> dict | None:
+    """同一业务库中的行业商品主数据，不依赖外部 product_catalog 库。"""
+    source_product_id = str(source_product_id or "").strip()
+    if not source_product_id:
+        return None
+    try:
+        from ..models import ProductCatalogLite
+        row = ProductCatalogLite.query.filter_by(source_product_id=source_product_id).first()
+    except Exception:
+        return None
+    if row is None:
+        return None
+    return row.to_dict()
+
+
+def resolve_product(source_product_id: str | None = None, item_title: str | None = None,
+                    shop_name: str | None = None) -> dict | None:
+    """优先 lite 目录，其次外部目录，再次按标题关键词识别品类。"""
+    from .taxonomy import brand_from_shop, classify_title
+
+    found = None
+    if source_product_id:
+        found = lookup_lite_product(source_product_id) or lookup_catalog_product(source_product_id)
+    title = item_title or (found or {}).get("item_title")
+    cats = classify_title(title)
+    brand = brand_from_shop(shop_name or (found or {}).get("shop_name"), title)
+    result = dict(found or {})
+    if cats:
+        if not result.get("category_l1") or result.get("category_l3") in {None, "待人工确认", "未识别"}:
+            result["category_l1"], result["category_l2"], result["category_l3"] = cats
+    if brand and not result.get("brand"):
+        result["brand"] = brand
+    if source_product_id and not result.get("source_product_id"):
+        result["source_product_id"] = str(source_product_id).strip()
+    if title and not result.get("item_title"):
+        result["item_title"] = title
+    if result.get("source_product_id") and not result.get("sku"):
+        result["sku"] = result["source_product_id"]
+    return result or None
+
+
+
 def _text(params: dict[str, str]) -> str:
     return " ".join(f"{key}={value}" for key, value in params.items()).lower()
 

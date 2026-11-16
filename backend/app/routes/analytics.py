@@ -123,6 +123,18 @@ def _query_rows():
             "keyword_cluster": analyzed.keyword_cluster or [] if analyzed else [],
             "appeal_intent": analyzed.appeal_intent if analyzed else None,
             "qa_answers": item.qa_answers or [],
+            "source_product_id": item.source_product_id,
+            "brand": getattr(item, "brand", None),
+            "shop_name": getattr(item, "shop_name", None),
+            "item_title": getattr(item, "item_title", None),
+            "source_voc_type": getattr(item, "source_voc_type", None),
+            "source_sentiment": getattr(item, "source_sentiment", None),
+            "voc_type": getattr(analyzed, "voc_type", None) if analyzed else None,
+            "sentiment": getattr(analyzed, "sentiment", None) if analyzed else None,
+            "severity": getattr(analyzed, "severity", None) if analyzed else None,
+            "is_safety": bool(getattr(analyzed, "is_safety", False)) if analyzed else False,
+            "owner_dept": getattr(analyzed, "owner_dept", None) if analyzed else None,
+            "purchase_barrier": getattr(analyzed, "purchase_barrier", None) or [] if analyzed else [],
         })
     return rows
 
@@ -159,6 +171,12 @@ def _complaint(row: dict) -> dict:
         "time": row["time"].isoformat(sep=" ", timespec="minutes") if row.get("time") else None,
         "profile": profile,
         "qa_answers": row.get("qa_answers") or [],
+        "voc_type": row.get("voc_type"),
+        "is_safety": bool(row.get("is_safety")),
+        "severity": row.get("severity"),
+        "brand": row.get("brand"),
+        "part_name": row.get("part_name") or [],
+        "owner_dept": row.get("owner_dept"),
     }
 
 
@@ -311,11 +329,55 @@ def category_dashboard():
     series_keys = [_month_shift(end, offset) for offset in range(-11, 1)]
     level1 = _top(filtered, "category_l1", 8)
     level2 = _top(filtered, "category_l2", 10)
+    six_keys = [_month_shift(end, offset) for offset in range(-5, 1)]
+    negative_series = {}
+    safety_series = {}
+    for key in series_keys:
+        month_rows = [row for row in rows if _month_key(row["time"]) == key]
+        negative_series[key] = sum(1 for row in month_rows if row.get("sentiment") == "负向" or row.get("evaluation_level") == "差评")
+        safety_series[key] = sum(1 for row in month_rows if row.get("is_safety"))
+    six_values = [month_series.get(key, 0) for key in six_keys]
+    prev_month = six_values[-2] if len(six_values) >= 2 else 0
+    last_month = six_values[-1] if six_values else 0
+    mom = ((last_month - prev_month) * 100 / prev_month) if prev_month else (100.0 if last_month else 0.0)
+    total = sum(six_values)
+    top10_count = sum(item["count"] for item in top_products)
+    # 摘要：高风险 / 增长最快 / 改善最明显
+    current_counts = dict(_top(filtered, "category_l3", 1000))
+    risk_names = []
+    for name, count in _top(filtered, "category_l3", 5):
+        safety_c = sum(1 for row in filtered if row.get("category_l3") == name and row.get("is_safety"))
+        risk_names.append((name, count, safety_c))
+    high_risk = "、".join(name for name, _, _ in risk_names[:3]) or "暂无"
+    high_risk_count = sum(count for _, count, _ in risk_names[:3])
+    growth = []
+    improve = []
+    for name, count in current_counts.items():
+        old = previous.get(name, 0)
+        delta = count - old
+        if old:
+            growth.append((name, (delta * 100 / old), count))
+        if delta < 0:
+            improve.append((name, (delta * 100 / old) if old else 0, count))
+    growth.sort(key=lambda item: -item[1])
+    improve.sort(key=lambda item: item[1])
+    fastest = f"{growth[0][0]}环比{growth[0][1]:+.1f}%，共 {growth[0][2]} 条。" if growth else "本窗口暂无明显增长品类。"
+    improved = f"{improve[0][0]}客诉环比{improve[0][1]:.1f}%。" if improve else "本窗口暂无明显下降品类。"
+    high_risk_text = f"{high_risk}合计 {high_risk_count} 条，占全部原声 {high_risk_count * 100 / total:.1f}%。" if total else "暂无数据。"
     return _response("/api/v1/analysis/category/dashboard", {
         "monthSeries": {key: month_series.get(key, 0) for key in series_keys},
+        "negativeSeries": negative_series,
+        "safetySeries": safety_series,
         "topProducts": top_products,
         "level1": [{"name": name, "count": count} for name, count in level1],
         "level2": [{"name": name, "count": count} for name, count in level2],
+        "momChange": f"{int(six_keys[-1].split('-')[1])} 月较 {int(six_keys[-2].split('-')[1]) if len(six_keys)>1 else '-'} 月{'下降' if mom<0 else '上升'} {abs(mom):.1f}%",
+        "top10Share": f"TOP10 占总量 {top10_count * 100 / total:.1f}%" if total else "暂无数据",
+        "summary": {
+            "highRisk": high_risk_text,
+            "fastestGrowth": fastest,
+            "improved": improved,
+        },
     }, {"endMonth": end, "months": 6})
 
 
@@ -387,6 +449,110 @@ def qa_questions():
             "answers": answers,
         })
     return _response("/api/v1/qa/questions", {"items": items, "total": len(items)})
+
+
+
+@bp.get("/dashboard/cockpit")
+def cockpit():
+    """管理驾驶舱：安全预警、KPI、风险 TOP5，全部来自真实数据。"""
+    from ..models import ActionCard
+
+    rows = _query_rows()
+    month_counts = Counter(_month_key(row["time"]) for row in rows if row["time"])
+    available = sorted(month_counts)
+    end = request.args.get("month")
+    if end not in available:
+        end = available[-1] if available else datetime.now().strftime("%Y-%m")
+    prev = _month_shift(end, -1)
+    current = [row for row in rows if _month_key(row["time"]) == end]
+    previous = [row for row in rows if _month_key(row["time"]) == prev]
+    current_n = len(current)
+    prev_n = len(previous)
+    mom = ((current_n - prev_n) * 100 / prev_n) if prev_n else (100.0 if current_n else 0.0)
+    negative = sum(1 for row in current if row.get("sentiment") == "负向" or row.get("evaluation_level") == "差评")
+    safety_all = [row for row in rows if row.get("is_safety")]
+    safety_current = [row for row in current if row.get("is_safety")]
+    cards = ActionCard.query.all()
+    closed = [c for c in cards if c.status == "已关闭"]
+    close_rate = (len(closed) * 100 / len(cards)) if cards else None
+
+    # 安全预警：按 品类+问题 聚合
+    alerts = []
+    groups = defaultdict(list)
+    for row in safety_all:
+        key = (row.get("category_l3") or "未分类", (row.get("part_name") or ["安全部件"])[0], row.get("brand") or "多品牌")
+        groups[key].append(row)
+    for (cat, part, brand), grouped in sorted(groups.items(), key=lambda item: -len(item[1])):
+        sample = next((row["text"] for row in grouped if row.get("text")), "")
+        issue = "漏电" if any("漏电" in (r.get("text") or "") or "麻手" in (r.get("text") or "") for r in grouped) else (
+            "烫伤" if any("烫" in (r.get("text") or "") for r in grouped) else "安全风险"
+        )
+        alerts.append({
+            "category_l3": cat,
+            "part": part,
+            "issue": issue,
+            "brand": brand,
+            "count": len(grouped),
+            "sample": sample[:80],
+            "evidence_ids": [row["id"] for row in grouped[:12]],
+        })
+
+    # 风险 TOP5：数量 × 严重度 × (1+增速)，安全置顶
+    issue_groups = defaultdict(list)
+    for row in rows:
+        part = (row.get("part_name") or [None])[0] or "未标明部件"
+        tag = (row.get("function_tag_l2") or [row.get("function_tag_l1") or "未分类"])[0]
+        key = (row.get("category_l3") or "未分类", part, tag)
+        issue_groups[key].append(row)
+    scored = []
+    for (cat, part, tag), grouped in issue_groups.items():
+        count = len(grouped)
+        sev = sum(int(row.get("severity") or (4 if row.get("is_safety") else 2)) for row in grouped) / count
+        now = sum(1 for row in grouped if _month_key(row["time"]) == end)
+        before = sum(1 for row in grouped if _month_key(row["time"]) == prev)
+        growth = ((now - before) / before) if before else (1.0 if now else 0.0)
+        safety = any(row.get("is_safety") for row in grouped)
+        score = count * sev * (1 + max(growth, 0))
+        if safety:
+            score += 1000
+        scored.append({
+            "category_l3": cat,
+            "part": part,
+            "issue": tag,
+            "count": count,
+            "mom": f"{growth*100:+.1f}%",
+            "risk_score": round(score, 1),
+            "owner_dept": grouped[0].get("owner_dept") or ("品质部" if safety else "待分派"),
+            "is_safety": safety,
+            "brand": next((row.get("brand") for row in grouped if row.get("brand")), None),
+        })
+    scored.sort(key=lambda item: (-item["is_safety"], -item["risk_score"]))
+
+    type_keys = [_month_shift(end, offset) for offset in range(-5, 1)]
+    type_trend = []
+    voc_labels = {"T1": "售前咨询", "T2": "物流与交付", "T3": "产品故障", "T4": "使用体验", "T5": "售后服务", "T6": "安全风险", "T7": "表扬与建议"}
+    for key in type_keys:
+        month_rows = [row for row in rows if _month_key(row["time"]) == key]
+        bucket = Counter(row.get("voc_type") or "未标注" for row in month_rows)
+        type_trend.append({"month": key, "counts": {voc_labels.get(k, k): v for k, v in bucket.items()}})
+
+    return _response("/api/v1/dashboard/cockpit", {
+        "month": end,
+        "alerts": alerts,
+        "kpis": {
+            "monthVolume": current_n,
+            "monthVolumeMom": round(mom, 1),
+            "negativeShare": round(negative * 100 / current_n, 1) if current_n else 0,
+            "safetyCount": len(safety_current) if safety_current else len(safety_all),
+            "safetyCountAll": len(safety_all),
+            "actionCloseRate": None if close_rate is None else round(close_rate, 1),
+            "actionTotal": len(cards),
+            "actionClosed": len(closed),
+        },
+        "topRisks": scored[:5],
+        "typeTrend": type_trend,
+        "totals": {"all": len(rows), "analyzed": sum(1 for row in rows if row.get("function_tag_l1"))},
+    }, {"month": end})
 
 
 @bp.get("/data-import/options")

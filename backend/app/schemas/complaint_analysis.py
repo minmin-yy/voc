@@ -19,7 +19,7 @@ FUNCTION_TAGS = {
     "C7": {"不理人", "维修慢", "推诿", "收费乱"},
     "C8": {"破损", "漏发", "包装简陋", "送货慢"},
     "C9": {"功效夸大", "参数不符", "赠品缺失"},
-    "C10": {"使用咨询", "功能建议", "好评"},
+    "C10": {"使用咨询", "功能建议", "好评", "参数咨询", "功能咨询", "效果咨询"},
 }
 
 PRODUCTION_STAGES = {
@@ -99,14 +99,14 @@ class ComplaintAnalysis(BaseModel):
     evaluation_level: Literal["好评", "中评", "差评", "疑问", "无意义"] = Field(
         description="评价等级，只能选择好评、中评、差评、疑问、无意义"
     )
-    emotion_dimension: Literal["快乐", "悲伤", "愤怒", "恐惧", "厌恶"] = Field(
-        description="这条评价的主要情绪五维，只能选择快乐、悲伤、愤怒、恐惧、厌恶"
+    emotion_dimension: Literal["快乐", "悲伤", "愤怒", "恐惧", "厌恶", "平静"] = Field(
+        description="这条评价的主要情绪，咨询类原声优先选择平静"
     )
     problem_nature: Literal["质量缺陷", "功能不符", "体验不佳", "材质安全", "服务问题", "价格争议", "虚假宣传"]
     keyword_cluster: list[Literal[
         "耐用性", "材质安全", "温控问题", "噪音问题", "清洗问题", "容量问题", "操作问题", "售后问题", "颜值满意", "性价比"
     ]] = Field(default_factory=list, description="匹配的高频关键词簇，没有则为空数组")
-    appeal_intent: Literal["退款", "换货", "维修", "补发", "道歉", "改进建议", "曝光维权"]
+    appeal_intent: Literal["退款", "换货", "维修", "补发", "道歉", "改进建议", "曝光维权", "咨询答疑"]
 
     @model_validator(mode="before")
     @classmethod
@@ -180,8 +180,8 @@ class ComplaintAnalysis(BaseModel):
                 dict.fromkeys(PART_TO_CATEGORY[part] for part in known_parts)
             )
 
-        if normalized.get("appeal_intent") in {"咨询", "使用咨询", "功能咨询"}:
-            normalized["appeal_intent"] = "改进建议"
+        if normalized.get("appeal_intent") in {"咨询", "使用咨询", "功能咨询", "咨询答疑"}:
+            normalized["appeal_intent"] = "咨询答疑"
         return normalized
 
     @model_validator(mode="after")
