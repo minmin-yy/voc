@@ -591,7 +591,79 @@
     #aiCreateActionBtn{margin-top:12px}
     @media(max-width:1100px){.cockpit-kpis,.kanban{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:720px){.cockpit-kpis,.kanban{grid-template-columns:1fr}}
-  </style>
+  
+    /* —— 信息密度优化：统一紧凑间距、筛选并入页头、KPI 条带 —— */
+    #mainContainer{padding:14px 22px 24px!important;max-width:1680px}
+    .page-header{margin-bottom:12px!important;gap:10px!important}
+    .page-header h1{font-size:20px!important;line-height:1.3}
+    .page-header .breadcrumb{font-size:12px;margin-bottom:2px!important}
+    .page-actions{gap:8px}
+    .page-action-control{padding-top:6px!important;padding-bottom:6px!important;font-size:13px!important}
+    .module-view-tab{min-height:30px;padding:4px 12px}
+    .module-view-tabs{padding:3px;box-shadow:none}
+    .header-range-slot:empty{display:none}
+    .page-actions:has(.header-range-slot:not(:empty)) select.page-action-control{display:none}
+    .header-range-slot .category-range{margin:0;padding:3px 4px 3px 10px;border:1px solid #e2e8f0;border-radius:10px;box-shadow:none;gap:10px;background:#fff}
+    .header-range-slot .category-range>div{gap:6px}
+    .header-range-slot .category-range input{min-height:30px;padding:3px 8px;font-size:12.5px}
+    .header-range-slot .category-range button{min-height:30px;padding:4px 12px;font-size:12.5px}
+    .header-range-slot .category-range>span{font-size:12px;white-space:nowrap;color:#64748b;padding-right:6px}
+    .category-summary-grid .category-summary-item strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .category-range{padding:8px 12px;margin-bottom:12px;gap:10px;box-shadow:none}
+    .category-range input,.category-range button,.home-query input,.home-query button{min-height:32px;padding-top:4px;padding-bottom:4px}
+    .category-range>span,.home-query>span{font-size:12px}
+    .home-query{padding:8px 12px;margin-bottom:12px;box-shadow:none}
+    .category-summary-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+    .category-summary-item{padding:9px 14px;border-radius:10px;box-shadow:none;min-width:0}
+    .category-summary-item span{font-size:12px;margin-bottom:1px}
+    .category-summary-item strong{display:block;font-size:20px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .category-summary-item small{display:block;font-size:12px;color:#64748b;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .category-summary-item small.up{color:#dc2626}.category-summary-item small.down{color:#059669}
+    .category-dashboard-grid{gap:12px;margin-bottom:12px}
+    .category-dashboard-card{padding:12px 16px;border-radius:12px;box-shadow:none}
+    .category-dashboard-head{margin-bottom:6px}
+    .category-dashboard-head h3{font-size:14px}
+    .category-dashboard-head p{font-size:12px;margin-top:2px}
+    .category-dashboard-chart{height:230px}
+    .top-category-list{gap:4px}
+    .top-category-row{padding:6px 10px;border-radius:8px}
+    .executive-card{padding:14px 16px;box-shadow:none}
+    .executive-card-head{margin-bottom:10px}
+    .home-brand-summary{padding:12px 14px;margin-bottom:12px;box-shadow:none}
+    .home-brand-summary-head{margin-bottom:8px}
+    .home-brand-summary .category-range,.home-brand-summary .category-summary-grid{margin-bottom:10px}
+    .home-breakdown-grid{gap:12px}
+    .home-chart-card{padding:12px 16px!important}
+    .home-chart-head{margin-bottom:6px}
+    .home-chart-head small{font-size:12px}
+    .home-chart-medium{height:220px}
+    .cockpit-kpis{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:12px}
+    .cockpit-kpi{padding:9px 14px;border-radius:10px;box-shadow:none}
+    .cockpit-kpi strong{font-size:22px;margin-top:2px}
+    .cockpit-kpi small{margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .safety-alert{padding:9px 14px;margin-bottom:12px;border-radius:12px}
+    .safety-alert p{margin-top:2px}
+    .risk-table th,.risk-table td{padding:6px 10px}
+    #moduleContent .mb-6{margin-bottom:12px!important}
+    #moduleContent .p-5,#moduleContent .p-6{padding:12px 16px!important}
+    #moduleContent .gap-6{gap:12px!important}
+    #moduleContent .shadow-card{box-shadow:none!important}
+    .presales-page{gap:12px}
+    .presales-hero{padding:12px 16px;border-radius:12px}
+    .presales-hero h2{font-size:17px}
+    .presales-kpis div{padding:8px 12px}
+    .presales-kpis strong{font-size:22px;margin-top:2px}
+    .presales-theme-kpi{padding:7px 10px}
+    .presales-theme-kpi strong{font-size:17px;margin-top:2px}
+    .presales-cat{padding:12px 16px;border-radius:12px;box-shadow:none}
+    .presales-theme{padding:10px 0}
+    .br-view.is-active{gap:12px}
+    .kanban-col{padding:10px;min-height:240px}
+    .action-card{padding:10px;margin-bottom:8px}
+    #sidebar .nav-item{padding-top:8px;padding-bottom:8px}
+    @media(max-width:1200px){.cockpit-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:720px){.cockpit-kpis{grid-template-columns:1fr 1fr}.header-range-slot .category-range>span{display:none}}
+</style>
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased">
 
@@ -708,6 +780,7 @@
           <div class="page-title-line"><h1 id="pageTitle" class="text-2xl font-bold text-slate-900">品类分析</h1><div id="moduleHeaderExtra"></div></div>
         </div>
         <div class="page-actions">
+          <div id="headerRangeSlot" class="header-range-slot"></div>
           <select aria-label="统计周期" class="page-action-control bg-white border border-slate-200 text-slate-700 text-sm rounded-lg px-3 py-2 shadow-sm focus:border-brand-300 focus:ring-2 focus:ring-brand-100">
             <option>近 7 天</option>
             <option selected>近 30 天</option>
@@ -1518,15 +1591,17 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
       const alerts=data.alerts||[];
       const risks=data.topRisks||[];
       const alert=alerts[0];
-      const alertHtml=alert?`<div class="safety-alert"><div><strong>P0 安全预警</strong><p>${esc(alert.category_l3)} · ${esc(alert.issue)} ${alert.count} 条 · ${esc(alert.brand)}。${esc(alert.sample||'')}</p></div><button type="button" onclick="__showCategoryDetail('${esc(alert.category_l3)}')">查看证据</button></div>`:'';
+      const alertHtml=alert?`<div class="safety-alert"><div><strong>P0 安全预警</strong><p>${esc(alert.category_l3)} · ${esc(alert.part||'')}${esc(alert.issue)} ${alert.count} 条（近 6 个月，规则一票置顶）。典型原声：${esc(alert.sample||'')}</p></div><button type="button" onclick="__showCategoryDetail('${esc(alert.category_l3)}')">查看证据</button></div>`:'';
       const closeRate=kpis.actionCloseRate==null?'暂无行动卡':(kpis.actionCloseRate+'%');
       const kpiHtml=`<div class="cockpit-kpis">
         <div class="cockpit-kpi"><span>本月原声量</span><strong>${Number(kpis.monthVolume||0).toLocaleString('zh-CN')}</strong><small>环比 ${kpis.monthVolumeMom>0?'+':''}${kpis.monthVolumeMom||0}%</small></div>
         <div class="cockpit-kpi"><span>负向占比</span><strong>${kpis.negativeShare||0}%</strong><small>按本月原声计算</small></div>
         <div class="cockpit-kpi"><span>安全事件</span><strong>${kpis.safetyCountAll||kpis.safetyCount||0}</strong><small>本月 ${kpis.safetyCount||0} 条 · 规则一票置顶</small></div>
+        <div class="cockpit-kpi"><span>近 6 个月原声</span><strong>${Number((data.totals&&data.totals.all)||0).toLocaleString('zh-CN')}</strong><small>已分析 ${Number((data.totals&&data.totals.analyzed)||0).toLocaleString('zh-CN')} 条</small></div>
+        <div class="cockpit-kpi"><span>P0 预警</span><strong>${alerts.length}</strong><small>${alerts.length?esc(alerts.map(a=>a.category_l3+a.issue).slice(0,2).join('、')):'暂无'}</small></div>
         <div class="cockpit-kpi"><span>行动卡关闭率</span><strong>${esc(String(closeRate))}</strong><small>${kpis.actionClosed||0}/${kpis.actionTotal||0} 张已关闭</small></div>
       </div>`;
-      const rows=risks.map((item,i)=>`<tr class="${item.is_safety?'risk-p0':''}"><td>${i+1}</td><td>${esc(item.category_l3)}</td><td>${esc(item.part)}</td><td>${esc(item.issue)}</td><td>${item.count}</td><td>${esc(item.mom)}</td><td>${item.risk_score}</td><td>${esc(item.owner_dept)}</td><td>${item.is_safety?'P0 安全':'—'} ${item.brand?esc(item.brand):''}</td></tr>`).join('')||'<tr><td colspan="9">暂无风险问题</td></tr>';
+      const rows=risks.map((item,i)=>`<tr class="${item.is_safety?'risk-p0':''}"><td>${i+1}</td><td>${esc(item.category_l3)}</td><td>${esc(item.part)}</td><td>${esc(item.issue)}</td><td>${item.count}</td><td>${esc(item.mom)}</td><td>${item.risk_score}</td><td>${esc(item.owner_dept)}</td><td>${item.is_safety?'P0 安全':(item.risk_score>=150?'P1 关注':'—')}</td></tr>`).join('')||'<tr><td colspan="9">暂无风险问题</td></tr>';
       return `${alertHtml}${kpiHtml}<section class="bg-white rounded-xl border border-slate-200 shadow-card p-5 mb-6"><div class="flex items-center justify-between mb-3"><h2 class="text-base font-semibold">风险问题 TOP5</h2><span class="text-xs text-slate-400">风险分 = 数量 × 严重度 × (1+增速)，安全类置顶</span></div><div class="overflow-x-auto"><table class="risk-table"><thead><tr><th>#</th><th>品类</th><th>部件</th><th>问题</th><th>数量</th><th>环比</th><th>风险分</th><th>责任部门</th><th>标记</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
     }
     function homePanel(){
@@ -1535,7 +1610,7 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
           <div class="home-chart-card"><div class="home-chart-head"><div><span>品类二级分类占比</span><small>锅煲类、电热类、壶类等</small></div></div><div class="home-chart-medium"><canvas id="homeCategoryBreakdown"></canvas></div></div>
           <div class="home-chart-card"><div class="home-chart-head"><div><span>生产环节二级占比</span><small>原材料、制造、质检等</small></div></div><div class="home-chart-medium"><canvas id="homeProductionBreakdown"></canvas></div></div>
           <div class="home-chart-card"><div class="home-chart-head"><div><span>客户画像占比</span><small>家庭、白领、健康、母婴等</small></div></div><div class="home-chart-medium"><canvas id="homeProfileBreakdown"></canvas></div></div>
-          <div class="home-chart-card"><div class="home-chart-head"><div><span>电商平台客诉量</span><small>京东、天猫、抖音商城、拼多多、小红书</small></div></div><div class="home-chart-medium"><canvas id="homePlatformChart"></canvas></div></div>
+          <div class="home-chart-card"><div class="home-chart-head"><div><span>电商平台客诉量</span><small>京东、天猫、淘宝、拼多多、抖音、小红书、客服热线</small></div></div><div class="home-chart-medium"><canvas id="homePlatformChart"></canvas></div></div>
         </section>`;
     }
     function categoryOverviewPanel(){
@@ -1552,6 +1627,9 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
           <div class="category-summary-item"><span>近 6 个月客诉总量</span><strong id="categoryRangeTotal">0</strong></div>
           <div class="category-summary-item"><span>月均客诉量</span><strong id="categoryRangeAverage">0</strong></div>
           <div class="category-summary-item"><span>客诉最高月份</span><strong id="categoryRangePeak">7 月</strong></div>
+          <div class="category-summary-item"><span>截止月客诉</span><strong id="categoryRangeLast">0</strong><small id="categoryRangeLastMom" style="display:block;font-size:12px;color:#64748b;margin-top:2px"></small></div>
+          <div class="category-summary-item"><span>最高二级品类</span><strong>${esc((CATEGORY_LEVEL2[0]||{}).name||'—')}</strong><small style="display:block;font-size:12px;color:#64748b;margin-top:2px">${CATEGORY_LEVEL2.length?Math.round((CATEGORY_LEVEL2[0].count/CATEGORY_LEVEL2.reduce((a,b)=>a+b.count,0))*100)+'%':''} · ${(CATEGORY_LEVEL2[0]||{}).count||0} 条</small></div>
+          <div class="category-summary-item"><span>TOP1 单品</span><strong>${esc((TOP_CATEGORIES[0]||{}).name||'—')}</strong><small style="display:block;font-size:12px;color:#64748b;margin-top:2px">${(TOP_CATEGORIES[0]||{}).count||0} 条 · ${esc((TOP_CATEGORIES[0]||{}).trend||'')}</small></div>
         </section>
         <section class="category-dashboard-grid">
           <article class="category-dashboard-card"><div class="category-dashboard-head"><div><h3>一级品类客诉占比</h3><p>厨房小电、生活电器、个护健康及其他一级目录</p></div></div><div class="category-dashboard-chart"><canvas id="categoryLevel1Donut"></canvas></div></article>
@@ -2204,12 +2282,31 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
     const LEGACY_ANALYSIS_RENDERS={};
     ANALYSIS_MODULE_IDS.forEach(function(id){ LEGACY_ANALYSIS_RENDERS[id]=modules[id].render; });
 
+    function analysisKpiStrip(config){
+      const months=getCategorySixMonthRange(DEFAULT_MONTH);
+      const series=months.map(m=>Number(config.monthSeries?.[m]||0));
+      const cur=series[5]||0, prev=series[4]||0;
+      const mom=prev?Math.round((cur-prev)*1000/prev)/10:0;
+      const avg=Math.round(series.reduce((a,b)=>a+b,0)/6);
+      const peakIdx=series.indexOf(Math.max(...series));
+      const top=(config.topTags||[])[0]||{};
+      const share=(config.shares||[])[0];
+      const total=config.summary.total||0;
+      return `<section class="category-summary-grid">
+        <div class="category-summary-item"><span>近 6 个月客诉总量</span><strong>${total.toLocaleString('zh-CN')}</strong><small>月均 ${avg} 条</small></div>
+        <div class="category-summary-item"><span>本月（${+months[5].split('-')[1]} 月）</span><strong>${cur}</strong><small class="${mom>0?'up':'down'}">环比 ${mom>0?'+':''}${mom}%</small></div>
+        <div class="category-summary-item"><span>峰值月份</span><strong>${+months[peakIdx].split('-')[1]} 月</strong><small>${series[peakIdx]} 条</small></div>
+        <div class="category-summary-item"><span>客诉最高二级分类</span><strong title="${esc(config.summary.peakSecondary||'')}">${esc(config.summary.peakSecondary||'—')}</strong><small>${share!=null?'占 '+share+'%':''}</small></div>
+        <div class="category-summary-item"><span>TOP1 标签</span><strong title="${esc(top.name||'')}">${esc(top.name||'—')}</strong><small>${top.count?top.count+' 条 · 占 '+Math.round(top.count*1000/Math.max(total,1))/10+'%':''}</small></div>
+        <div class="category-summary-item"><span>高风险标签</span><strong>${config.summary.riskTagCount} 项</strong><small>${esc((config.tags||[]).slice(0,2).join('、'))}</small></div>
+      </section>`;
+    }
     function analysisDashboardPanel(id){
       const config=ANALYSIS_DASHBOARD_DATA[id];
       const topTags=(config.topTags||[]).slice(0,10);
       const max=topTags[0]?.count||1;
       return `<section class="category-range"><div><label for="analysisEndMonth">统计截止月</label><input id="analysisEndMonth" type="month" value="${DEFAULT_MONTH}"/><button type="button" onclick="__queryAnalysisRange()">查询近 6 个月</button></div><span id="analysisRangeStatus">真实数据统计</span></section>
-        <section class="category-summary-grid"><div class="category-summary-item"><span>近 6 个月客诉总量</span><strong>${config.summary.total.toLocaleString('zh-CN')}</strong></div><div class="category-summary-item"><span>客诉最高二级分类</span><strong>${config.summary.peakSecondary}</strong></div><div class="category-summary-item"><span>高风险标签</span><strong>${config.summary.riskTagCount} 项</strong></div></section>
+        ${analysisKpiStrip(config)}
         <section class="category-dashboard-grid"><article class="category-dashboard-card"><div class="category-dashboard-head"><div><h3>主要分类客诉占比</h3><p>${config.secondary.join('、')||'暂无数据'}</p></div></div><div class="category-dashboard-chart"><canvas id="analysisSecondaryDonut"></canvas></div></article><article class="category-dashboard-card"><div class="category-dashboard-head"><div><h3>连续 6 个月客诉趋势</h3><p>基于投诉时间，缺失时使用入库时间</p></div></div><div class="category-dashboard-chart"><canvas id="analysisTrendChart"></canvas></div></article><article class="category-dashboard-card full"><div class="category-dashboard-head"><div><h3>客诉标签 TOP10</h3><p>按真实客诉数量从高到低排列，点击标签进入客诉明细</p></div><span class="text-xs text-slate-500">近 6 个月</span></div><div class="top-category-list">${topTags.map((tag,i)=>`<button class="top-category-row" onclick="__showAnalysisDetail('${id}','${esc(tag.name)}')"><span class="top-rank ${i<3?'hot':''}">${String(i+1).padStart(2,'0')}</span><span class="top-name">${esc(tag.name)}</span><span class="top-bar-track"><span class="top-bar-fill" style="width:${Math.round(tag.count/max*100)}%;display:block"></span></span><span class="top-count">${tag.count}</span></button>`).join('')||'<div class="p-6 text-center text-slate-400">暂无可展示的数据</div>'}</div></article></section>`;
     }
 
@@ -2218,7 +2315,7 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
       return `<section class="home-brand-summary">
         <div class="home-brand-summary-head"><h2>渠道与营销分析</h2><span>基于购买平台、触点渠道与促销类型</span></div>
         <div class="category-range"><div><label for="homeBrandEndMonth">统计截止月</label><input id="homeBrandEndMonth" type="month" value="${DEFAULT_MONTH}"/><button type="button" onclick="__queryHomeBrandRange()">查询近 6 个月</button></div><span id="homeBrandRangeStatus">真实数据统计</span></div>
-        <div class="category-summary-grid"><div class="category-summary-item"><span>近 6 个月客诉总量</span><strong>${config.summary.total.toLocaleString('zh-CN')}</strong></div><div class="category-summary-item"><span>客诉最高二级分类</span><strong>${config.summary.peakSecondary}</strong></div><div class="category-summary-item"><span>高风险标签</span><strong>${config.summary.riskTagCount} 项</strong></div></div>
+        ${analysisKpiStrip(config).replace('<section','<div').replace('</section>','</div>')}
         <div class="category-dashboard-grid"><article class="category-dashboard-card"><div class="category-dashboard-head"><div><h3>二级分类客诉占比</h3><p>${config.secondary.join('、')}</p></div></div><div class="category-dashboard-chart"><canvas id="homeBrandSecondaryDonut"></canvas></div></article><article class="category-dashboard-card"><div class="category-dashboard-head"><div><h3>连续 6 个月客诉趋势</h3><p>趋势图 · 随截止月份联动更新</p></div></div><div class="category-dashboard-chart"><canvas id="homeBrandTrendChart"></canvas></div></article></div>
       </section>`;
     }
@@ -2378,10 +2475,13 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
       if(totalEl) totalEl.textContent=totalValue.toLocaleString('zh-CN');
       if(averageEl) averageEl.textContent=Math.round(totalValue/6).toLocaleString('zh-CN');
       if(peakEl) peakEl.textContent=(+months[peakIndex].split('-')[1])+' 月';
+      const lastEl=document.getElementById('categoryRangeLast'),lastMomEl=document.getElementById('categoryRangeLastMom');
+      if(lastEl) lastEl.textContent=(values[5]||0).toLocaleString('zh-CN');
+      if(lastMomEl&&values[4]) {const d=((values[5]-values[4])/values[4]*100);lastMomEl.textContent=(+months[5].split('-')[1])+' 月 · 环比 '+(d>=0?'+':'')+d.toFixed(1)+'%';}
       if(statusEl){
         const startParts=months[0].split('-');
         const endParts=months[5].split('-');
-        statusEl.textContent='统计区间：'+startParts[0]+' 年 '+(+startParts[1])+' 月—'+(+endParts[1])+' 月 · 实时生成';
+        statusEl.textContent=startParts[0]+'.'+(+startParts[1])+'—'+(+endParts[1])+' 月';
       }
       const level1=document.getElementById('categoryLevel1Donut');
       if(level1) newChart(level1,{type:'doughnut',data:{labels:CATEGORY_LEVEL1.map(item=>item.name),datasets:[{data:CATEGORY_LEVEL1.map(item=>item.count),backgroundColor:DOUGHNUT_PALETTE,borderColor:'#fff',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:7,padding:14}}}}});
@@ -2411,7 +2511,7 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
       const end=CATEGORY_MONTH_SERIES[endMonth]?endMonth:DEFAULT_MONTH;
       const months=getCategorySixMonthRange(end);
       const status=document.getElementById('analysisRangeStatus');
-      if(status){ const start=months[0].split('-'); const finish=months[5].split('-'); status.textContent='统计区间：'+start[0]+' 年 '+(+start[1])+' 月—'+(+finish[1])+' 月 · 实时生成'; }
+      if(status){ const start=months[0].split('-'); const finish=months[5].split('-'); status.textContent=start[0]+'.'+(+start[1])+'—'+(+finish[1])+' 月'; }
       const donut=document.getElementById('analysisSecondaryDonut');
       if(donut) newChart(donut,{type:'doughnut',data:{labels:config.secondary,datasets:[{data:config.shares,backgroundColor:DOUGHNUT_PALETTE,borderColor:'#fff',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{display:false}}}});
       const base=months.map(month=>Number(config.monthSeries?.[month]||0));
@@ -2423,7 +2523,7 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
       const end=CATEGORY_MONTH_SERIES[endMonth]?endMonth:DEFAULT_MONTH;
       const months=getCategorySixMonthRange(end);
       const status=document.getElementById('homeBrandRangeStatus');
-      if(status){ const start=months[0].split('-'); const finish=months[5].split('-'); status.textContent='统计区间：'+start[0]+' 年 '+(+start[1])+' 月—'+(+finish[1])+' 月 · 实时生成'; }
+      if(status){ const start=months[0].split('-'); const finish=months[5].split('-'); status.textContent=start[0]+'.'+(+start[1])+'—'+(+finish[1])+' 月'; }
       const donut=document.getElementById('homeBrandSecondaryDonut');
       if(donut) newChart(donut,{type:'doughnut',data:{labels:config.secondary,datasets:[{data:config.shares,backgroundColor:DOUGHNUT_PALETTE,borderColor:'#fff',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{display:false}}}});
       const base=months.map(month=>Number(config.monthSeries?.[month]||0));
@@ -2802,6 +2902,17 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
       if(id==='brand') initBrandCharts();
     }
 
+    (function(){
+      const content=document.getElementById('moduleContent');
+      const slot=document.getElementById('headerRangeSlot');
+      if(!content||!slot) return;
+      new MutationObserver(function(mutations){
+        if(!mutations.some(m=>m.addedNodes.length)) return;  // 仅在页面重新渲染时处理，忽略本函数自身的移动
+        slot.innerHTML='';
+        const bar=content.querySelector(':scope > .category-range');
+        if(bar) slot.appendChild(bar);
+      }).observe(content,{childList:true});
+    })();
     function renderModule(moduleId) {
       const mod = modules[moduleId];
       if (!mod) return;

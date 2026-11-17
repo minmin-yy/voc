@@ -14,7 +14,7 @@ const selected = ref<ToolCall>()
 const pane = ref<'result' | 'trace'>('result')
 const showTools = ref(false)
 const log = ref<HTMLElement>()
-const suggestions = ['按品类统计客户原声，并查看典型反馈', '查看京东的差评及原文', '搜索包含“噪音”的原声', '计算 (128 - 96) / 96 * 100']
+const suggestions = ['本月安全类客诉有多少条？主要是什么问题？', '电饭煲涂层问题对各部门意味着什么？', '空气炸锅的售前咨询主要卡在哪些问题？', '电热水壶漏电相关的原声有几条？']
 const toolNames: Record<string, string> = { describe_data: '查看数据说明', search_records: '查找客户原声', aggregate_records: '统计数据分布', get_record: '查看原声详情', calculate: '执行计算' }
 const calls = computed(() => current.value.messages.flatMap(m => m.reply?.tool_calls || []))
 const groups = computed(() => (selected.value?.result.groups || []) as { label: string; count: number; share_percent: number }[])
@@ -53,7 +53,7 @@ async function submit(value = input.value) {
   } finally { busy.value = false; await scroll() }
 }
 function exportChat() {
-  const text = '# ' + current.value.title + '\n\n' + current.value.messages.map(m => `## ${m.role === 'user' ? '你' : '原声 Agent'}\n\n${m.content}\n` + (m.reply ? `\n运行 ID：${m.reply.run_id}\n\n工具记录：\n\n\x60\x60\x60json\n${JSON.stringify(m.reply.tool_calls, null, 2)}\n\x60\x60\x60\n` : '')).join('\n')
+  const text = '# ' + current.value.title + '\n\n' + current.value.messages.map(m => `## ${m.role === 'user' ? '你' : '问数助手'}\n\n${m.content}\n` + (m.reply ? `\n运行 ID：${m.reply.run_id}\n\n工具记录：\n\n\x60\x60\x60json\n${JSON.stringify(m.reply.tool_calls, null, 2)}\n\x60\x60\x60\n` : '')).join('\n')
   const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }))
   const a = document.createElement('a'); a.href = url; a.download = '原声分析对话.md'; a.click(); URL.revokeObjectURL(url)
 }
@@ -76,11 +76,11 @@ onMounted(loadStatus)
         <div ref="log" class="message-log" role="log" aria-label="分析对话" :aria-busy="busy">
           <div v-if="!current.messages.length" class="welcome">
             <div class="welcome-mark"><AppIcon name="voice" :size="48" /></div>
-            <h1>原声 Agent</h1>
-            <p>让客户反馈成为洞察。今天想了解什么？</p>
+            <h1>问数助手</h1>
+            <p>围绕看板已自动生成的分析结果，继续讨论与追问。</p>
           </div>
           <article v-for="m in current.messages" :key="m.id" class="message" :class="m.role">
-            <div class="message-byline"><span class="avatar"><template v-if="m.role === 'user'">你</template><AppIcon v-else name="voice" :size="20" /></span><strong>{{ m.role === 'user' ? '你' : '原声 Agent' }}</strong><small v-if="m.reply">{{ m.reply.mode === 'demo' ? '演示工具流程' : '数据分析' }}</small></div>
+            <div class="message-byline"><span class="avatar"><template v-if="m.role === 'user'">你</template><AppIcon v-else name="voice" :size="20" /></span><strong>{{ m.role === 'user' ? '你' : '问数助手' }}</strong><small v-if="m.reply">{{ m.reply.mode === 'demo' ? '演示工具流程' : '数据分析' }}</small></div>
             <div v-if="m.reply?.tool_calls.length" class="tool-steps"><button v-for="call in m.reply.tool_calls" :key="call.id" :class="{ failed: call.status === 'error', selected: selected?.id === call.id }" @click="selectTool(call)"><AppIcon :name="call.status === 'success' ? 'check' : 'close'" :size="13" />{{ toolNames[call.name] || call.name }}<small>{{ call.duration_ms }} ms</small></button></div>
             <p class="message-content">{{ m.content }}</p>
             <div v-if="m.role === 'assistant' && citations(m.content).length" class="citation-links"><button v-for="id in citations(m.content)" :key="id" :disabled="busy" @click="submit('查看原声 #' + id)">查看原声 #{{ id }}</button></div>
@@ -92,10 +92,10 @@ onMounted(loadStatus)
           <p v-if="error || storageError" class="inline-error" role="alert">{{ error || storageError }}</p>
           <div class="composer-mode"><AppIcon name="chat" :size="15" /><span>对话分析</span><span class="composer-mode-hint">可查询原声、统计和计算</span></div>
           <form class="composer" @submit.prevent="submit()">
-            <label class="sr-only" for="question">向原声 Agent 提问</label><textarea id="question" v-model="input" maxlength="4000" placeholder="向原声提问，或输入一个分析任务…" :disabled="busy" rows="2" @keydown="e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing) { e.preventDefault(); submit() } }"></textarea>
+            <label class="sr-only" for="question">向问数助手提问</label><textarea id="question" v-model="input" maxlength="4000" placeholder="例如：本月安全类客诉有多少？对品质部意味着什么？" :disabled="busy" rows="2" @keydown="e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing) { e.preventDefault(); submit() } }"></textarea>
             <div class="composer-bottom"><span class="composer-source"><AppIcon name="data" :size="14" />{{ status?.source || '等待数据连接' }}</span><div class="composer-submit"><span class="composer-model">{{ status?.mode === 'demo' ? '演示模式' : status?.model || '待配置模型' }}</span><button class="send-button" type="submit" :aria-label="busy ? '分析中' : '发送问题'" :disabled="busy || !input.trim() || !status?.configured"><AppIcon name="arrow" :size="17" /></button></div></div>
           </form>
-          <div v-if="!current.messages.length" class="suggestions"><button v-for="(s, i) in suggestions" :key="s" :disabled="busy || !status?.configured" @click="submit(s)"><AppIcon :name="['chart', 'file', 'search', 'calculator'][i]!" :size="16" /><span>{{ ['品类分布', '差评分析', '查找原声', '数据计算'][i] }}</span></button></div>
+          <div v-if="!current.messages.length" class="suggestions"><button v-for="(s, i) in suggestions" :key="s" :disabled="busy || !status?.configured" @click="submit(s)"><AppIcon :name="['chart', 'file', 'search', 'calculator'][i]!" :size="16" /><span>{{ ['安全事件', '部门影响', '购买阻力', '证据追溯'][i] }}</span></button></div>
           <div class="composer-note"><span>Ctrl / ⌘ + Enter 发送 · 结论请结合原声核对</span><button class="text-button" :disabled="busy" @click="clearChats">清空本地记录</button></div>
           <small class="privacy-note">最近 10 个对话保存在本浏览器，包含原声与工具结果。</small>
         </div>
@@ -113,7 +113,7 @@ onMounted(loadStatus)
           <template v-else><h3>{{ selected.status === 'error' ? '请调整后重试' : '数据说明' }}</h3><pre>{{ JSON.stringify(selected.result, null, 2) }}</pre></template>
           <details class="result-parameters"><summary>查看本次筛选与参数</summary><pre>{{ JSON.stringify(selected.arguments, null, 2) }}</pre></details>
         </div>
-        <div v-else class="evidence-empty"><div class="document-icon"><AppIcon name="file" :size="32" /></div><h3>答案背后的数据</h3><p>统计分布、原声样本和计算结果<br>会随对话出现在这里。</p><div class="evidence-example"><span>提问</span><p>“京东有哪些差评？”</p><span>获取依据</span><p>筛选数据 → 查看原声 → 汇总结论</p></div></div>
+        <div v-else class="evidence-empty"><div class="document-icon"><AppIcon name="file" :size="32" /></div><h3>答案背后的数据</h3><p>统计分布、原声样本和计算结果<br>会随对话出现在这里。</p><div class="evidence-example"><span>提问</span><p>“电饭煲涂层问题对各部门意味着什么？”</p><span>获取依据</span><p>筛选数据 → 查看原声 → 汇总结论</p></div></div>
         <div class="evidence-footer"><AppIcon name="shield" :size="14" />只读工具，保留查询依据</div>
       </aside>
     </div>

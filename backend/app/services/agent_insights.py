@@ -57,7 +57,7 @@ def dashboard_overview(args):
 
     safety = [r for r in rows if r.get("is_safety")]
     safety_events = [{
-        "id": r["id"], "month": _month(r["time"]), "brand": r.get("brand"), "category_l3": r.get("category_l3"),
+        "id": r["id"], "month": _month(r["time"]), "category_l3": r.get("category_l3"), "shop": r.get("shop_name"),
         "sku": r.get("sku"), "platform": r.get("platform"), "rule_terms": r.get("safety_rule_terms") or [],
         "text": (r.get("text") or "")[:60],
     } for r in safety]
@@ -71,7 +71,8 @@ def dashboard_overview(args):
         "by_category": [{"category_l3": c["category_l3"], "count": c["count"], "top_themes": [{"theme": t["theme"], "count": t["count"]} for t in c["themes"][:3]]} for c in presales["categories"]],
     }
 
-    brand_category = Counter((r.get("brand") or "未知品牌", r.get("category_l3") or "未分类") for r in rows)
+    brand_category = Counter((r.get("platform") or "未知渠道", r.get("category_l3") or "未分类") for r in rows)
+    shop_counter = Counter(r.get("shop_name") or "未知店铺" for r in rows)
     dept_counter = Counter(d for r in rows for d in (r.get("owner_depts") or []))
     type_counter = Counter(VOC_LABELS.get(r.get("voc_type"), r.get("voc_type") or "未标注") for r in rows)
     current_type = Counter(VOC_LABELS.get(r.get("voc_type"), r.get("voc_type") or "未标注") for r in rows if _month(r["time"]) == latest)
@@ -96,7 +97,8 @@ def dashboard_overview(args):
         "safety": {
             "total_6_months": len(safety),
             "by_month": dict(sorted(Counter(_month(r["time"]) for r in safety).items())),
-            "by_brand_category": [{"brand": b, "category_l3": c, "count": n} for (b, c), n in safety_groups.most_common()],
+            "by_category": [{"category_l3": c, "count": n} for (b, c), n in safety_groups.most_common()],
+            "by_channel": dict(Counter(r.get("platform") or "未知" for r in safety).most_common()),
             "dashboard_alerts(看板P0预警口径, 按品类+部件+品牌聚合, 6个月)": cockpit_data["alerts"],
             "main_issue_summary": "；".join(f"{a['brand']}·{a['category_l3']}·{a['part']}{a['issue']} {a['count']} 条" for a in cockpit_data["alerts"]),
             "events": safety_events,
@@ -106,7 +108,10 @@ def dashboard_overview(args):
         "voc_type_latest_month": dict(current_type.most_common()),
         "type_trend_by_month": cockpit_data["typeTrend"],
         "presales_consult(咨询与购买阻力)": presales_summary,
-        "volume_by_brand_category": [{"brand": b, "category_l3": c, "count": n} for (b, c), n in brand_category.most_common(40)],
+        "brand": "小熊电器（单品牌，多渠道多店铺）",
+        "volume_by_channel_category": [{"channel": b, "category_l3": c, "count": n} for (b, c), n in brand_category.most_common(40)],
+        "volume_by_shop": [{"shop": k, "count": v} for k, v in shop_counter.most_common()],
+        "volume_by_category": [{"category_l3": k, "count": v} for k, v in Counter(r.get("category_l3") or "未分类" for r in rows).most_common()],
         "owner_dept_routing(一条原声可拆给多个部门)": dict(dept_counter.most_common()),
         "action_cards": _cards(),
     }
@@ -164,7 +169,7 @@ def topic_analysis(args):
         "match_breakdown": ({"原文直接包含关键词": len(text_hits), "仅问题标签/部件匹配(原文用了同义说法)": len(hit) - len(text_hits), "说明": "两种口径都要告诉用户；看板P0预警按 品类+部件 聚合，见 get_dashboard_overview.safety"} if keywords else None),
         "by_part_combo(按第一部件, 与看板口径一致)": _top(Counter(((r.get("part_name") or ["未标明部件"])[0]) for r in hit)),
         "by_month": dict(sorted(Counter(_month(r["time"]) for r in hit).items())),
-        "by_brand": _top(Counter(r.get("brand") or "未知品牌" for r in hit)),
+        "by_shop": _top(Counter(r.get("shop_name") or "未知店铺" for r in hit)),
         "by_category": _top(Counter(r.get("category_l3") or "未分类" for r in hit)),
         "by_sku": _top(Counter(r.get("sku") or "未知" for r in hit), 6),
         "by_platform": _top(Counter(r.get("platform") or "未知" for r in hit)),
@@ -178,7 +183,7 @@ def topic_analysis(args):
         "by_department(按原声拆分后的部门观点)": by_dept,
         "dashboard_p0_alerts(看板P0预警口径，回答安全问题时先给这个数，再说明主题检索口径差异)": alerts,
         "related_action_cards": cards,
-        "samples": [{"id": r["id"], "month": _month(r["time"]), "brand": r.get("brand"), "sku": r.get("sku"), "platform": r.get("platform"), "text": (r.get("text") or "")[:120]} for r in samples],
+        "samples": [{"id": r["id"], "month": _month(r["time"]), "shop": r.get("shop_name"), "sku": r.get("sku"), "platform": r.get("platform"), "text": (r.get("text") or "")[:120]} for r in samples],
     }
 
 
@@ -191,7 +196,7 @@ def _schemas():
     class Topic(Arguments):
         model_config = ConfigDict(extra="forbid", strict=False)
         category_l3: str | None = Field(default=None, max_length=50, description="三级品类，如 电饭煲、电热水壶、空气炸锅、破壁机、加湿器、吸尘器")
-        brand: str | None = Field(default=None, max_length=50, description="品牌名或其一部分，如 禾田、小熊、暖熊")
+        brand: str | None = Field(default=None, max_length=50, description="品牌（当前数据仅小熊电器，一般无需填写）")
         keywords: list[str] | None = Field(default=None, max_length=10, description="任一匹配原文/标签/部件，如 [\"涂层\",\"掉漆\",\"脱落\"]")
         month: str | None = Field(default=None, description="YYYY-MM，留空为全部 6 个月")
         safety_only: bool = False

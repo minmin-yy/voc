@@ -41,6 +41,9 @@ SOURCE_TYPES = {
 }
 
 
+TOUCHPOINT_LABELS = {"S1": "客服对话", "S2": "商品评价", "S3": "退货/售后", "S4": "咨询/问大家", "S5": "物流反馈"}
+
+
 def _meta(endpoint: str, query: dict | None = None) -> dict:
     return {
         "contractVersion": "1.0.0",
@@ -87,6 +90,7 @@ def _query_rows():
             "text": item.customer_transcript,
             "time": item.complaint_time or item.created_at,
             "touchpoint": item.touchpoint,
+            "touchpoint_label": TOUCHPOINT_LABELS.get(item.touchpoint, item.touchpoint),
             "source_form": item.source_form,
             "category_l1": item.category_l1,
             "category_l2": item.category_l2,
@@ -277,7 +281,7 @@ def _dimension_tree(dimension: str, rows: list[dict]) -> list[dict]:
             copy = dict(row)
             copy["is_gift_label"] = "是" if row.get("is_gift") is True else "否" if row.get("is_gift") is False else None
             normalized.append(copy)
-        return _sectioned_tree(normalized, [("购买平台", "platform"), ("触点渠道", "touchpoint"), ("促销类型", "promo_type"), ("是否赠品", "is_gift_label")])
+        return _sectioned_tree(normalized, [("购买平台", "platform"), ("触点渠道", "touchpoint_label"), ("促销类型", "promo_type"), ("是否赠品", "is_gift_label")])
     return []
 
 
@@ -290,7 +294,7 @@ def _dimension_fields(dimension: str) -> list[str]:
         "lifecycle": ["lifecycle_stage"],
         "orders": ["price_band", "platform", "promo_type", "warranty_status", "duration_to_complaint", "product_season", "complaint_season"],
         "semantic": ["evaluation_level", "emotion_dimension", "problem_nature", "keyword_cluster", "appeal_intent"],
-        "brand": ["platform", "touchpoint", "promo_type"],
+        "brand": ["platform", "touchpoint_label", "promo_type"],
     }.get(dimension, [])
 
 
@@ -490,7 +494,7 @@ def cockpit():
     alerts = []
     groups = defaultdict(list)
     for row in safety_all:
-        key = (row.get("category_l3") or "未分类", (row.get("part_name") or ["安全部件"])[0], row.get("brand") or "多品牌")
+        key = (row.get("category_l3") or "未分类", (row.get("part_name") or ["安全部件"])[0], row.get("brand") or "小熊电器")
         groups[key].append(row)
     for (cat, part, brand), grouped in sorted(groups.items(), key=lambda item: -len(item[1])):
         sample = next((row["text"] for row in grouped if row.get("text")), "")
