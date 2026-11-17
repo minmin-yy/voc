@@ -2,9 +2,18 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { agentStatus, sendChat, type AgentStatus, type ToolCall } from '../api/agent'
 import AppIcon from '../components/AppIcon.vue'
+import { marked } from 'marked'
+import DOMPurify from 'dompurify'
 import { useWorkspace } from '../composables/useWorkspace'
 
 const { activeId, current, busy, storageError, save, clearChats, toggleSidebar } = useWorkspace()
+marked.setOptions({ gfm: true, breaks: true })
+// 助手回答按 Markdown 渲染（含表格），DOMPurify 清洗；未闭合的 ** 或表格在流式/截断时也能安全渲染
+function renderMd(text: string) {
+  const src = (text || '').replace(/\*\*([^*\n]*)$/, '**$1**')
+  const html = marked.parse(src, { async: false }) as string
+  return DOMPurify.sanitize(html.replace(/<table>/g, '<div class="md-table"><table>').replace(/<\/table>/g, '</table></div>'))
+}
 const panelOpen = ref(false)
 const status = ref<AgentStatus>()
 const statusError = ref('')
@@ -82,7 +91,7 @@ onMounted(loadStatus)
           <article v-for="m in current.messages" :key="m.id" class="message" :class="m.role">
             <div class="message-byline"><span class="avatar"><template v-if="m.role === 'user'">你</template><AppIcon v-else name="voice" :size="20" /></span><strong>{{ m.role === 'user' ? '你' : '问数助手' }}</strong><small v-if="m.reply">{{ m.reply.mode === 'demo' ? '演示工具流程' : '数据分析' }}</small></div>
             <div v-if="m.reply?.tool_calls.length" class="tool-steps"><button v-for="call in m.reply.tool_calls" :key="call.id" :class="{ failed: call.status === 'error', selected: selected?.id === call.id }" @click="selectTool(call)"><AppIcon :name="call.status === 'success' ? 'check' : 'close'" :size="13" />{{ toolNames[call.name] || call.name }}<small>{{ call.duration_ms }} ms</small></button></div>
-            <p class="message-content">{{ m.content }}</p>
+            <div v-if="m.role === 'assistant'" class="message-content md" v-html="renderMd(m.content)"></div><p v-else class="message-content">{{ m.content }}</p>
             <div v-if="m.role === 'assistant' && citations(m.content).length" class="citation-links"><button v-for="id in citations(m.content)" :key="id" :disabled="busy" @click="submit('查看原声 #' + id)">查看原声 #{{ id }}</button></div>
             <small v-if="m.reply && m.reply.status !== 'completed'" class="run-warning">本轮未完成 · {{ m.reply.status }}</small>
           </article>

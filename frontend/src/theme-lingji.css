@@ -86,3 +86,28 @@ blockquote { border-left-color: #fb923c; color: #475569; font-size: 13px; }
 .document-icon { color: #f97316; }
 .tools-popover { border-radius: 12px; box-shadow: 0 12px 30px rgba(15,23,42,.12); }
 .main-area { padding: 20px 24px; }
+
+/* 助手回答 Markdown 排版（与看板一致） */
+.message-content.md { white-space: normal; font-size: 14px; line-height: 1.8; color: #1e293b; }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p { margin: 0 0 8px; }
+.md h1, .md h2, .md h3, .md h4 { margin: 14px 0 6px; font-size: 15px; font-weight: 700; color: #0f172a; letter-spacing: 0; }
+.md h1 { font-size: 17px; } .md h2 { font-size: 16px; }
+.md strong { color: #c2410c; font-weight: 700; }
+.md ul, .md ol { margin: 4px 0 10px; padding-left: 20px; }
+.md li { margin: 2px 0; }
+.md li::marker { color: #f97316; }
+.md blockquote { margin: 8px 0; padding: 6px 12px; border-left: 3px solid #fb923c; background: #fffaf5; color: #475569; font-size: 13px; }
+.md code { padding: 1px 5px; border-radius: 4px; background: #f1f5f9; color: #c2410c; font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.md pre { margin: 8px 0; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 12px; line-height: 1.6; white-space: pre-wrap; }
+.md pre code { padding: 0; background: none; color: #334155; }
+.md hr { border: 0; border-top: 1px solid #e2e8f0; margin: 12px 0; }
+.md a { color: #c2410c; text-decoration: underline; text-underline-offset: 2px; }
+.md-table { margin: 8px 0 12px; overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 8px; }
+.md table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.5; }
+.md thead th { background: #fff7ed; color: #9a3412; font-weight: 600; text-align: left; white-space: nowrap; }
+.md th, .md td { padding: 6px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+.md tbody tr:last-child td { border-bottom: 0; }
+.md tbody tr:nth-child(even) td { background: #fcfcfd; }
+.md td strong { color: #c2410c; }
