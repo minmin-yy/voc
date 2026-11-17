@@ -177,7 +177,13 @@ def describe_data(args):
     return {"source": "演示样本（虚构）" if current_app.config.get("AGENT_DEMO_MODE") else "PostgreSQL 客户原声库", "dimensions": DIMENSIONS, "filters": Filters.model_json_schema(), "counting": "一条原声计一次，使用最新分析标签；未标注不等于差评；样本占比不代表全量产品故障率", "tools": list(REGISTRY)}
 
 
+from .agent_insights import _schemas as _insight_schemas, dashboard_overview, topic_analysis  # noqa: E402
+
+_Overview, _Topic = _insight_schemas()
+
 REGISTRY = {
+    "get_dashboard_overview": (_Overview, dashboard_overview, "【宽泛问题首选】一次返回看板已自动生成的全部分析：本月/6个月KPI、安全事件（按月/品牌/品类及明细）、风险TOP5、原声类型趋势、咨询与购买阻力主题、品牌×品类分布、部门分派、行动卡。"),
+    "get_topic_analysis": (_Topic, topic_analysis, "按品类/品牌/关键词/月份聚焦一个问题，返回数量、月度趋势、品牌/SKU/平台/部件/问题标签分布、按部门拆分的观点、购买阻力、相关行动卡和原声样本。用于追问某个问题对各部门意味着什么。"),
     "describe_data": (Arguments, describe_data, "查看数据来源、字段、筛选项和统计口径。开始数据分析前先调用。"),
     "search_records": (Search, search_records, "按关键词、平台、商品、评价等级、日期筛选原声；返回总量和分页样本。"),
     "aggregate_records": (Aggregate, aggregate_records, "对全部符合筛选的原声按指定维度统计数量与占比；不是仅对搜索样本统计。"),

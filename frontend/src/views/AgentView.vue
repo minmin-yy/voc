@@ -35,7 +35,7 @@ async function submit(value = input.value) {
   busy.value = true
   error.value = ''
   const session = current.value
-  const history = session.messages.slice(-12).map(m => ({ role: m.role, content: (m.content + (m.reply?.tool_calls.length ? '\n已执行工具结果：' + JSON.stringify(m.reply.tool_calls.map(c => ({ name: c.name, arguments: c.arguments, result: c.result }))) : '')).slice(0, 12000) }))
+  const history = session.messages.slice(-40).map(m => ({ role: m.role, content: (m.content + (m.reply?.tool_calls.length ? '\n已执行工具结果：' + JSON.stringify(m.reply.tool_calls.map(c => ({ name: c.name, arguments: c.arguments, result: c.result }))) : '')).slice(0, 12000) }))
   session.messages.push({ id: crypto.randomUUID(), role: 'user', content: question })
   if (session.title === '新对话') session.title = question.slice(0, 60) + (question.length > 60 ? '…' : '')
   input.value = ''

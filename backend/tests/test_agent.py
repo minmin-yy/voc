@@ -84,6 +84,8 @@ class AgentTests(unittest.TestCase):
         with self.assertLogs(self.app.logger, level='ERROR'):
             self.assertEqual(run_chat(ChatInput(message='问题'), client)['status'], 'provider_error')
         client.chat.completions.create.side_effect = None
+        # 默认不限步数；配置 AGENT_MAX_STEPS 时才启用上限
+        self.app.config['AGENT_MAX_STEPS'] = 6
         client.chat.completions.create.return_value = SimpleNamespace(choices=[SimpleNamespace(message=ChatCompletionMessage(role='assistant', tool_calls=[{'id': 'call_1', 'type': 'function', 'function': {'name': 'calculate', 'arguments': 'bad json'}}]))])
         result = run_chat(ChatInput(message='问题'), client)
         self.assertEqual(result['status'], 'limit_reached')

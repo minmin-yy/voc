@@ -24,4 +24,4 @@ export interface AgentReply {
 }
 export const agentStatus = async () => (await http.get<AgentStatus>('/agent/status')).data
 export const sendChat = async (message: string, history: { role: string; content: string }[]) =>
-  (await http.post<AgentReply>('/agent/chat', { message, history }, { timeout: 110000 })).data
+  (await http.post<AgentReply>('/agent/chat', { message, history }, { timeout: 0 })).data

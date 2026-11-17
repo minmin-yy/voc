@@ -7,6 +7,7 @@ load_dotenv()
 
 
 class Config:
+    AGENT_MAX_STEPS = int(os.getenv("AGENT_MAX_STEPS", "0") or 0)
     AGENT_DEMO_MODE = os.getenv("AGENT_DEMO_MODE", "false").lower() == "true"
     AGENT_API_KEY = os.getenv("AGENT_API_KEY", os.getenv("MIMO_API_KEY", ""))
     AGENT_BASE_URL = os.getenv("AGENT_BASE_URL", os.getenv("MIMO_BASE_URL", "https://api.xiaomimimo.com/v1"))
