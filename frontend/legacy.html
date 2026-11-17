@@ -663,6 +663,76 @@
     #sidebar .nav-item{padding-top:8px;padding-bottom:8px}
     @media(max-width:1200px){.cockpit-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:720px){.cockpit-kpis{grid-template-columns:1fr 1fr}.header-range-slot .category-range>span{display:none}}
+
+    /* ===== 咨询与购买阻力 v2：信息层级 ===== */
+    .ps-page{display:flex;flex-direction:column;gap:14px}
+    .ps-headline{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;padding:16px 18px;border:1px solid #fed7aa;border-left:4px solid #ea580c;border-radius:12px;background:linear-gradient(90deg,#fff7ed,#fff 70%)}
+    .ps-eyebrow{font-size:12px;font-weight:600;color:#c2410c;letter-spacing:.02em}
+    .ps-head-title{display:flex;align-items:baseline;gap:10px;margin-top:4px;font-size:22px;font-weight:700;color:#0f172a}
+    .ps-head-title b{font-size:40px;line-height:1;color:#ea580c;font-weight:800}
+    .ps-head-title em{font-style:normal;font-size:14px;color:#9a3412;font-weight:600}
+    .ps-headline p{margin:8px 0 0;font-size:13px;line-height:1.7;color:#475569}
+    .ps-headline p b{color:#0f172a}
+    .ps-head-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:center}
+    .ps-kpi{padding:8px 12px;border:1px solid #f1f5f9;border-radius:10px;background:#fff}
+    .ps-kpi span{display:block;font-size:12px;color:#64748b}
+    .ps-kpi strong{display:block;margin-top:2px;font-size:20px;line-height:1.25;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ps-kpi small{display:block;font-size:12px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ps-kpi small.up{color:#dc2626}.ps-kpi small.down{color:#059669}
+    .ps-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+    .ps-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px}
+    .ps-card-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+    .ps-card-head h3,.ps-section-title{margin:0;font-size:15px;font-weight:700;color:#0f172a}
+    .ps-card-head span,.ps-section-title small{font-size:12px;color:#94a3b8;font-weight:400}
+    .ps-cat-rank{display:flex;flex-direction:column;gap:6px}
+    .ps-cat-row{display:grid;grid-template-columns:22px 64px minmax(0,1fr) 44px;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;border:0;background:none;text-align:left;cursor:pointer;font-size:13px;color:#334155}
+    .ps-cat-row:hover{background:#fff7ed}
+    .ps-cat-row i{font-style:normal;font-size:12px;color:#94a3b8;font-weight:700}
+    .ps-cat-row.hot i{color:#ea580c}
+    .ps-cat-row .bar{position:relative;height:18px;border-radius:5px;background:#f1f5f9;overflow:hidden}
+    .ps-cat-row .bar span{position:absolute;inset:0 auto 0 0;background:#cbd5e1;border-radius:5px}
+    .ps-cat-row.hot .bar span{background:linear-gradient(90deg,#fdba74,#ea580c)}
+    .ps-cat-row .bar em{position:absolute;left:8px;top:0;line-height:18px;font-style:normal;font-size:12px;color:#0f172a}
+    .ps-cat-row b{text-align:right;font-size:13px;color:#0f172a}
+    .ps-section-title{display:flex;align-items:baseline;gap:10px;margin-top:4px}
+    .ps-cat{background:#fff;border:1px solid #e2e8f0;border-radius:12px}
+    .ps-cat[open]{border-color:#fed7aa;box-shadow:0 2px 10px rgba(234,88,12,.06)}
+    .ps-cat>summary{list-style:none;display:grid;grid-template-columns:28px auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 16px;cursor:pointer}
+    .ps-cat>summary::-webkit-details-marker{display:none}
+    .ps-cat>summary .rk{font-size:13px;font-weight:800;color:#94a3b8}
+    .ps-cat[open]>summary .rk,.ps-cat.hot>summary .rk{color:#ea580c}
+    .ps-cat>summary h4{margin:0;font-size:16px;font-weight:700;color:#0f172a;white-space:nowrap}
+    .ps-cat>summary h4 small{margin-left:6px;font-size:12px;font-weight:500;color:#64748b}
+    .ps-cat>summary p{margin:0;font-size:13px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ps-cat>summary p b{color:#c2410c}
+    .ps-cat>summary .chev{font-size:12px;color:#94a3b8}
+    .ps-cat[open]>summary .chev{transform:rotate(180deg)}
+    .ps-cat-body{padding:0 16px 14px;display:flex;flex-direction:column;gap:10px}
+    .ps-theme{border-top:1px solid #f1f5f9;padding-top:10px}
+    .ps-theme header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .ps-theme header h5{margin:0;font-size:14px;font-weight:700;color:#0f172a}
+    .ps-chip{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;background:#fff7ed;color:#c2410c;font-size:12px;font-weight:600}
+    .ps-chip.gray{background:#f1f5f9;color:#475569;font-weight:500}
+    .ps-meta{margin-left:auto;font-size:12px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:50%}
+    .ps-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+    .ps-action{padding:10px 12px;border-radius:10px;border:1px solid #fed7aa;background:#fffaf5}
+    .ps-action.script{border-color:#e2e8f0;background:#f8fafc}
+    .ps-action h6{margin:0 0 4px;font-size:12px;font-weight:700;color:#c2410c}
+    .ps-action.script h6{color:#334155}
+    .ps-action p{margin:0;font-size:13px;line-height:1.65;color:#1e293b}
+    .ps-samples{margin-top:6px}
+    .ps-samples summary{cursor:pointer;font-size:12px;color:#94a3b8}
+    .ps-samples summary:hover{color:#c2410c}
+    .ps-samples ul{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+    .ps-samples li{font-size:12px;color:#64748b;line-height:1.5;cursor:pointer}
+    .ps-samples li:hover{color:#c2410c}
+    .ps-samples li span{color:#94a3b8;margin-right:6px}
+    .ps-more{font-size:12px;color:#64748b;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    .analysis-headline{display:flex;align-items:center;gap:12px;margin-bottom:10px;padding:10px 14px;border:1px solid #fed7aa;border-left:4px solid #ea580c;border-radius:10px;background:linear-gradient(90deg,#fff7ed,#fff 75%);font-size:13px;line-height:1.6;color:#475569}
+    .analysis-headline b{color:#0f172a}
+    .analysis-headline .num{font-size:22px;font-weight:800;color:#ea580c;line-height:1}
+    .analysis-headline .lbl{font-size:12px;font-weight:600;color:#c2410c;white-space:nowrap}
+    @media(max-width:1000px){.ps-headline,.ps-grid,.ps-actions{grid-template-columns:1fr}}
 </style>
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased">
@@ -843,7 +913,7 @@ async function loadApiJson(file){
 }
 let API_DATA;
 try{
-  const [homeResponse,categoryResponse,importResponse,dashboardEntries,brandComplaintResponse,qaResponse,cockpitResponse,actionsResponse]=await Promise.all([
+  const [homeResponse,categoryResponse,importResponse,dashboardEntries,brandComplaintResponse,qaResponse,cockpitResponse,actionOverviewResponse,actionsResponse]=await Promise.all([
     loadApiJson(API_FILES.home),
     loadApiJson(API_FILES.categoryDashboard),
     loadApiJson(API_FILES.importOptions),
@@ -851,6 +921,7 @@ try{
     loadApiJson(API_FILES.complaints.brand),
     loadApiJson('qa/questions'),
     loadApiJson('dashboard/cockpit'),
+    loadApiJson('analysis/action-overview'),
     fetch('/api/actions').then(r=>r.ok?r.json():{items:[]}).catch(()=>({items:[]}))
   ]);
   API_DATA={
@@ -869,6 +940,7 @@ try{
     sourceTypes:importResponse.data.sourceTypes,
     qaQuestions:qaResponse.data.items||[],
     cockpit:cockpitResponse.data,
+    actionOverview:actionOverviewResponse.data,
     actionCards:actionsResponse.items||[],
     generatedAt:homeResponse.meta.generatedAt
   };
@@ -1607,22 +1679,16 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
     function homePanel(){
       return cockpitPanel()+homeBrandDashboardPanel()+`<section class="home-query"><div><label for="homeMonth">数据月份</label><input id="homeMonth" type="month" value="${DEFAULT_MONTH}"/><button type="button" onclick="__queryHomeMonth()">查询数据</button></div><span id="homeDataStatus">正在加载真实数据</span></section>
         <section class="home-breakdown-grid">
-          <div class="home-chart-card"><div class="home-chart-head"><div><span>品类二级分类占比</span><small>锅煲类、电热类、壶类等</small></div></div><div class="home-chart-medium"><canvas id="homeCategoryBreakdown"></canvas></div></div>
-          <div class="home-chart-card"><div class="home-chart-head"><div><span>生产环节二级占比</span><small>原材料、制造、质检等</small></div></div><div class="home-chart-medium"><canvas id="homeProductionBreakdown"></canvas></div></div>
-          <div class="home-chart-card"><div class="home-chart-head"><div><span>客户画像占比</span><small>家庭、白领、健康、母婴等</small></div></div><div class="home-chart-medium"><canvas id="homeProfileBreakdown"></canvas></div></div>
-          <div class="home-chart-card"><div class="home-chart-head"><div><span>电商平台客诉量</span><small>京东、天猫、淘宝、拼多多、抖音、小红书、客服热线</small></div></div><div class="home-chart-medium"><canvas id="homePlatformChart"></canvas></div></div>
+          <div class="home-chart-card"><div class="home-chart-head"><div><span>品类二级分类占比</span><small id="homeCategorySub"></small></div></div><div class="home-chart-medium"><canvas id="homeCategoryBreakdown"></canvas></div></div>
+          <div class="home-chart-card"><div class="home-chart-head"><div><span>生产环节占比</span><small id="homeProductionSub"></small></div></div><div class="home-chart-medium"><canvas id="homeProductionBreakdown"></canvas></div></div>
+          <div class="home-chart-card"><div class="home-chart-head"><div><span>使用场景占比</span><small id="homeProfileSub"></small></div></div><div class="home-chart-medium"><canvas id="homeProfileBreakdown"></canvas></div></div>
+          <div class="home-chart-card"><div class="home-chart-head"><div><span>渠道原声量</span><small id="homePlatformSub"></small></div></div><div class="home-chart-medium"><canvas id="homePlatformChart"></canvas></div></div>
         </section>`;
-    }
-    function categoryOverviewPanel(){
-      const max=TOP_CATEGORIES[0]?.count||1;
-      return `<section class="category-overview">
-        <div class="executive-card"><div class="executive-card-head"><div><div class="executive-card-title">客诉品类 TOP10</div><p class="text-xs text-slate-400 mt-1">按本月客诉数量从高到低排列，点击品类进入客诉明细</p></div><span class="text-xs text-slate-500">按真实客诉数量排列</span></div><div class="top-category-list">${TOP_CATEGORIES.map((item,i)=>`<button class="top-category-row" onclick="__showCategoryDetail('${item.name}')"><span class="top-rank ${i<3?'hot':''}">${String(i+1).padStart(2,'0')}</span><span class="top-name">${item.name}</span><span class="top-bar-track"><span class="top-bar-fill" style="width:${Math.round(item.count/max*100)}%;display:block"></span></span><span class="top-count">${item.count}</span><span class="top-trend ${item.down?'down':''}">${item.trend}</span></button>`).join('')}</div></div>
-        <aside class="executive-card"><div class="executive-card-head"><span class="executive-card-title">品类管理摘要</span><span class="text-xs text-slate-400">本月</span></div><div class="decision-list"><div class="decision-item"><strong>高风险品类</strong><p>${esc((API_DATA.categorySummary&&API_DATA.categorySummary.highRisk)||'按当前数据统计。')}</p></div><div class="decision-item"><strong>增长最快</strong><p>${esc((API_DATA.categorySummary&&API_DATA.categorySummary.fastestGrowth)||'按当前数据统计。')}</p></div><div class="decision-item"><strong>改善明显</strong><p>${esc((API_DATA.categorySummary&&API_DATA.categorySummary.improved)||'按当前数据统计。')}</p></div></div></aside>
-      </section>`;
     }
     function categoryDashboardPanel(){
       const max=TOP_CATEGORIES[0]?.count||1;
       return `<section class="category-range"><div><label for="categoryEndMonth">统计截止月</label><input id="categoryEndMonth" type="month" value="${DEFAULT_MONTH}"/><button type="button" onclick="__queryCategoryRange()">查询近 6 个月</button></div><span id="categoryRangeStatus">真实数据统计</span></section>
+        ${TOP_CATEGORIES.length?`<div class="analysis-headline"><span class="lbl">本期结论</span><span class="num">${esc(TOP_CATEGORIES[0].name)}</span><span>客诉最多的单品为 <b>${esc(TOP_CATEGORIES[0].name)}</b> ${TOP_CATEGORIES[0].count} 条（${esc(TOP_CATEGORIES[0].trend)}）；${esc((API_DATA.categorySummary||{}).fastestGrowth||'')} 高风险：${esc((API_DATA.categorySummary||{}).highRisk||'—')}</span></div>`:''}
         <section class="category-summary-grid">
           <div class="category-summary-item"><span>近 6 个月客诉总量</span><strong id="categoryRangeTotal">0</strong></div>
           <div class="category-summary-item"><span>月均客诉量</span><strong id="categoryRangeAverage">0</strong></div>
@@ -1632,25 +1698,13 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
           <div class="category-summary-item"><span>TOP1 单品</span><strong>${esc((TOP_CATEGORIES[0]||{}).name||'—')}</strong><small style="display:block;font-size:12px;color:#64748b;margin-top:2px">${(TOP_CATEGORIES[0]||{}).count||0} 条 · ${esc((TOP_CATEGORIES[0]||{}).trend||'')}</small></div>
         </section>
         <section class="category-dashboard-grid">
-          <article class="category-dashboard-card"><div class="category-dashboard-head"><div><h3>一级品类客诉占比</h3><p>厨房小电、生活电器、个护健康及其他一级目录</p></div></div><div class="category-dashboard-chart"><canvas id="categoryLevel1Donut"></canvas></div></article>
-          <article class="category-dashboard-card"><div class="category-dashboard-head"><div><h3>二级品类客诉占比</h3><p>锅煲、电热、环境、清洁、个护等二级目录</p></div></div><div class="category-dashboard-chart"><canvas id="categoryLevel2Donut"></canvas></div></article>
+          <article class="category-dashboard-card"><div class="category-dashboard-head"><div><h3>一级品类客诉占比</h3><p>${esc(CATEGORY_LEVEL1.map(i=>i.name).join('、')||'暂无数据')}</p></div></div><div class="category-dashboard-chart"><canvas id="categoryLevel1Donut"></canvas></div></article>
+          <article class="category-dashboard-card"><div class="category-dashboard-head"><div><h3>二级品类客诉占比</h3><p>${esc(CATEGORY_LEVEL2.slice(0,6).map(i=>i.name).join('、')||'暂无数据')}</p></div></div><div class="category-dashboard-chart"><canvas id="categoryLevel2Donut"></canvas></div></article>
           <article class="category-dashboard-card"><div class="category-dashboard-head"><div><h3>二级品类客诉量</h3><p>条形图 · 对比各二级目录的客诉规模</p></div></div><div class="category-dashboard-chart"><canvas id="categoryLevel2Bar"></canvas></div></article>
           <article class="category-dashboard-card"><div class="category-dashboard-head"><div><h3>连续 6 个月客诉趋势</h3><p>趋势图 · 随截止月份联动更新</p></div><span class="text-xs text-emerald-600 font-semibold" id="categoryMomChange">${esc(API_DATA.momChange||"按真实数据计算")}</span></div><div class="category-dashboard-chart"><canvas id="categorySixMonthTrend"></canvas></div></article>
           <article class="category-dashboard-card full"><div class="category-dashboard-head"><div><h3>客诉最多的 10 个单品</h3><p>按所选 6 个月窗口内的客诉数量从高到低排列，点击进入客诉明细</p></div><span class="text-xs text-slate-500" id="categoryTop10Share">${esc(API_DATA.top10Share||"按真实数据计算")}</span></div><div class="top-category-list">${TOP_CATEGORIES.map((item,i)=>`<button class="top-category-row" onclick="__showCategoryDetail('${item.name}')"><span class="top-rank ${i<3?'hot':''}">${String(i+1).padStart(2,'0')}</span><span class="top-name">${item.name}</span><span class="top-bar-track"><span class="top-bar-fill" style="width:${Math.round(item.count/max*100)}%;display:block"></span></span><span class="top-count">${item.count}</span><span class="top-trend ${item.down?'down':''}">${item.trend}</span></button>`).join('')}</div></article>
         </section>`;
     }
-    function categoryReportPage(name){
-      return `<div class="report-toolbar"><div class="report-toolbar-left"><button class="subpage-back" onclick="__navigateModule('category')"><span aria-hidden="true">←</span> 返回品类看板</button><span class="report-chapter">${name}数据分析</span></div><button class="report-detail-btn" onclick="__openCategoryDetail('${name}')">查看客诉明细 →</button></div>
-        <section class="category-report-grid">
-          <article class="category-report-card"><div class="category-report-head"><div><div class="category-report-title">问题类型占比</div><div class="category-report-sub">环形图 · 识别该品类的主要客诉构成</div></div></div><div class="category-report-chart"><canvas id="categoryIssueDonut"></canvas></div></article>
-          <article class="category-report-card"><div class="category-report-head"><div><div class="category-report-title">二级型号客诉量</div><div class="category-report-sub">条形图 · 对比高风险型号与子类</div></div></div><div class="category-report-chart"><canvas id="categoryModelBar"></canvas></div></article>
-          <article class="category-report-card full"><div class="category-report-head"><div><div class="category-report-title">近 12 个月客诉趋势</div><div class="category-report-sub">趋势图 · 判断问题增长、回落与专项改善效果</div></div><span class="text-xs text-rose-600 font-semibold">最近 3 月仍处高位</span></div><div class="category-report-chart"><canvas id="categoryTrendLine"></canvas></div></article>
-          <article class="category-report-card"><div class="category-report-head"><div><div class="category-report-title">客诉渠道占比</div><div class="category-report-sub">电商、客服、售后与退货渠道</div></div></div><div class="category-report-chart"><canvas id="categoryChannelChart"></canvas></div></article>
-          <article class="category-report-card"><div class="category-report-head"><div><div class="category-report-title">客户画像分布</div><div class="category-report-sub">定位高敏感人群与使用场景</div></div></div><div class="category-report-chart"><canvas id="categoryProfileChart"></canvas></div></article>
-          <article class="category-report-card full"><div class="category-report-head"><div class="category-report-title">数据结论</div><span class="text-xs text-slate-400">自动汇总</span></div><div class="report-insight-list"><div class="report-insight"><strong>主要矛盾</strong><p>性能稳定性与耐久问题合计占比超过一半，应作为当前整改核心。</p></div><div class="report-insight"><strong>高风险型号</strong><p>排名前两个型号贡献约 43% 客诉，建议优先核查批次与供应商。</p></div><div class="report-insight"><strong>下一步</strong><p>进入客诉明细查看原始样本，并使用 AI 分析生成分阶段改善建议。</p></div></div></article>
-        </section>`;
-    }
-
     function brOptions(values){return (values||[]).map(value=>`<option>${esc(value)}</option>`).join('');}
     const BR_QUESTION_SHOW_LIMIT=5;
     function qaAnswersPreview(item){
@@ -1670,7 +1724,7 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
       const min=Math.min(...values),max=Math.max(...values),points=values.map((value,index)=>[46+(labels.length<=1?0:index/(labels.length-1)*584),184-(value-min)/Math.max(1,max-min)*132]);
       const line=points.map((point,index)=>(index?'L':'M')+Math.round(point[0])+' '+Math.round(point[1])).join(' ');
       const area=line+' L'+Math.round(points.at(-1)[0])+' 190 L'+Math.round(points[0][0])+' 190 Z';
-      return `<svg class="br-trend" viewBox="0 0 650 230" role="img" aria-label="近6个月品牌风险趋势"><g class="axis"><path d="M46 20V190H630" fill="none"/><path d="M46 55H630M46 100H630M46 145H630" opacity=".65"/></g><path class="area" d="${area}"/><path class="line" d="${line}"/>${points.map(point=>`<circle cx="${Math.round(point[0])}" cy="${Math.round(point[1])}" r="4" fill="#fff" stroke="#ea580c" stroke-width="2"/>`).join('')}<text x="46" y="214">${esc(labels[0]||'')}</text><text x="300" y="214">${esc(labels[Math.floor(labels.length/2)]||'')}</text><text x="586" y="214">${esc(labels.at(-1)||'')}</text></svg>`;
+      return `<svg class="br-trend" viewBox="0 0 650 230" role="img" aria-label="近6个月负向与安全原声趋势"><g class="axis"><path d="M46 20V190H630" fill="none"/><path d="M46 55H630M46 100H630M46 145H630" opacity=".65"/></g><path class="area" d="${area}"/><path class="line" d="${line}"/>${points.map(point=>`<circle cx="${Math.round(point[0])}" cy="${Math.round(point[1])}" r="4" fill="#fff" stroke="#ea580c" stroke-width="2"/>`).join('')}<text x="46" y="214">${esc(labels[0]||'')}</text><text x="300" y="214">${esc(labels[Math.floor(labels.length/2)]||'')}</text><text x="586" y="214">${esc(labels.at(-1)||'')}</text></svg>`;
     }
     function brandRiskPanel(){
       const data=API_DATA.brandRisk,overview=data.overview,issues=overview.heatmap.issues||[],rows=overview.heatmap.rows||[];
@@ -1685,9 +1739,9 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
         <div class="br-view" data-br-view="overview">
           <div class="br-judgement"><div><h3>${esc(overview.judgement.title)}</h3><p>${esc(overview.judgement.summary)}</p><div class="br-judgement-meta"><span>样本 ${overview.judgement.sampleSize.toLocaleString('zh-CN')} 条</span><span>基于真实客诉聚合</span></div></div><button class="br-secondary" type="button" data-br-analyze>生成智能分析</button></div>
           <div class="br-kpis">${overview.kpis.map(item=>`<div class="br-kpi"><span>${esc(item.label)}</span><strong>${esc(item.value)}</strong><small>${esc(item.note)}</small></div>`).join('')}</div>
-          <div class="br-grid"><article class="br-panel"><div class="br-panel-head"><div><h3>风险趋势</h3><p>由品类月度趋势与品牌营销占比聚合计算</p></div><span class="bear-chip">近6个月</span></div>${brTrendSvg(overview.trend)}</article><aside class="br-panel"><div class="br-panel-head"><div><h3>今日优先行动</h3><p>依据品牌标签、渠道占比与客诉证据排序</p></div></div><div class="br-action-list">${overview.priorityActions.map((item,index)=>`<div class="br-action" aria-pressed="${index===0}"><span class="br-action-top"><strong>${esc(item.title)}</strong><span class="br-priority">${esc(item.priority)}</span></span><p>${esc(item.summary)}</p><span class="br-action-meta"><span>负责人：${esc(item.owner)}</span><span>${esc(item.deadline)}</span></span></div>`).join('')}</div></aside></div>
-          <div class="br-lower"><article class="br-panel"><div class="br-panel-head"><div><h3>渠道 × 问题热力图</h3><p>由品牌渠道占比和高风险标签交叉计算</p></div></div><div class="br-heatmap" style="grid-template-columns:76px repeat(${issues.length},minmax(72px,1fr))"><div></div>${issues.map(issue=>`<div class="br-heatmap-cell br-heatmap-label">${esc(issue)}</div>`).join('')}${rows.map(row=>`<div class="br-heatmap-cell br-heatmap-label">${esc(row.platform)}</div>${row.values.map(value=>`<div class="br-heatmap-cell br-heatmap-h${Math.min(3,Math.floor(value/heatMax*4))}">${value}</div>`).join('')}`).join('')}</div></article><article class="br-panel"><div class="br-panel-head"><div><h3>问大家：购买前阻力</h3><p>从品牌触点、画像和订单标签中聚合</p></div><button class="br-secondary" type="button" data-br-go="questions">查看全部</button></div><div class="br-question-list" id="brOverviewQuestions">${overview.questions.map(brQuestionCard).join('')}</div></article></div>
-          <article class="br-panel"><div class="br-panel-head"><div><h3>行动执行与效果验证</h3><p>当前任务为前端分析草案，需人工确认后进入任务系统</p></div><button class="br-secondary" type="button" data-br-go="actions">进入行动中心</button></div>${overview.tasks.map(item=>`<div class="br-task-row"><strong>${esc(item.title)}</strong><span>${esc(item.status)}</span><span>${esc(item.owner)}</span><div><div class="br-progress"><span style="width:${item.progress}%"></span></div><small>${item.progress}% · ${esc(item.result)}</small></div></div>`).join('')}</article>
+          <div class="br-grid"><article class="br-panel"><div class="br-panel-head"><div><h3>负向 / 安全原声趋势</h3><p>按月计数：负向情感、差评或安全原声</p></div><span class="bear-chip">近6个月</span></div>${brTrendSvg(overview.trend)}</article><aside class="br-panel"><div class="br-panel-head"><div><h3>优先行动</h3><p>取风险 TOP3：数量 × 严重度 × 增速，安全置顶</p></div></div><div class="br-action-list">${overview.priorityActions.map((item,index)=>`<div class="br-action" aria-pressed="${index===0}"><span class="br-action-top"><strong>${esc(item.title)}</strong><span class="br-priority">${esc(item.priority)}</span></span><p>${esc(item.summary)}</p><span class="br-action-meta"><span>负责人：${esc(item.owner)}</span><span>${esc(item.deadline)}</span></span></div>`).join('')}</div></aside></div>
+          <div class="br-lower"><article class="br-panel"><div class="br-panel-head"><div><h3>渠道 × 问题热力图</h3><p>负向原声中，渠道 × 问题标签的真实条数</p></div></div><div class="br-heatmap" style="grid-template-columns:76px repeat(${issues.length},minmax(72px,1fr))"><div></div>${issues.map(issue=>`<div class="br-heatmap-cell br-heatmap-label">${esc(issue)}</div>`).join('')}${rows.map(row=>`<div class="br-heatmap-cell br-heatmap-label">${esc(row.platform)}</div>${row.values.map(value=>`<div class="br-heatmap-cell br-heatmap-h${Math.min(3,Math.floor(value/heatMax*4))}">${value}</div>`).join('')}`).join('')}</div></article><article class="br-panel"><div class="br-panel-head"><div><h3>问大家：购买前阻力</h3><p>从品牌触点、画像和订单标签中聚合</p></div><button class="br-secondary" type="button" data-br-go="questions">查看全部</button></div><div class="br-question-list" id="brOverviewQuestions">${overview.questions.map(brQuestionCard).join('')}</div></article></div>
+          <article class="br-panel"><div class="br-panel-head"><div><h3>行动执行与效果验证</h3><p>来自行动看板的真实行动卡，进度按状态折算</p></div><button class="br-secondary" type="button" data-br-go="actions">进入行动中心</button></div>${overview.tasks.map(item=>`<div class="br-task-row"><strong>${esc(item.title)}</strong><span>${esc(item.status)}</span><span>${esc(item.owner)}</span><div><div class="br-progress"><span style="width:${item.progress}%"></span></div><small>${item.progress}% · ${esc(item.result)}</small></div></div>`).join('')}</article>
         </div>
         <div class="br-view" data-br-view="questions"><article class="br-panel"><div id="brAnalysisResult" class="br-analysis"></div><div class="br-panel-head"><div><h3>问大家购买阻力中心</h3><p>当前基于真实品牌客诉原文归纳；提问热度需后续接入互动数据。</p></div></div><div class="br-table-wrap"><table class="br-table"><thead><tr><th>用户问题/证据</th><th>产品或维度</th><th>信号量</th><th>来源</th><th>回答</th><th>操作</th></tr></thead><tbody id="brQuestionsBody">${questions}</tbody>${hasMoreQuestions?`<tbody id="brQuestionsMore" class="br-row-more">${moreQuestions}</tbody>`:''}</table></div>${hasMoreQuestions?`<button class="br-fold" type="button" id="brQuestionsFold" aria-expanded="false"><span id="brQuestionsFoldText">展开全部问大家内容</span><svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 8l3 3 3-3"/></svg></button>`:''}</article></div>
         <div class="br-view" data-br-view="campaign"><div class="br-judgement"><div><h3>营销风险标签复盘</h3><p>现有数据只能做趋势关联，缺少活动时间戳和曝光、订单分母，不能确认因果。</p></div><button class="br-primary" type="button" data-br-analyze>生成智能分析</button></div><div class="br-kpis">${data.campaignKpis.map(item=>`<div class="br-kpi"><span>${esc(item.label)}</span><strong>${esc(item.value)}</strong><small>${esc(item.note)}</small></div>`).join('')}</div><div class="br-gap-note"><strong>正式活动复盘仍需补充的数据</strong>${data.dataGaps.slice(0,3).map(item=>`<div>· ${esc(item)}</div>`).join('')}</div></div>
@@ -1991,284 +2045,47 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
       'category': {
         title: '品类分析',
         breadcrumb: '品类分析',
-        render: () => `
-          <!-- KPI Cards -->
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5">
-              <div class="flex items-start justify-between mb-3">
-                <div>
-                  <p class="text-sm font-medium text-slate-500">本月客诉总量</p>
-                  <p class="text-3xl font-bold text-slate-900 mt-1">2,847</p>
-                </div>
-                <div class="w-10 h-10 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18 9 11.25l4.306 4.306a11.95 11.95 0 0 1 5.814-5.518l2.74-1.22m0 0-5.94-2.281m5.94 2.28-2.28 5.941"/></svg></div>
-              </div>
-              <div class="flex items-center text-sm"><span class="text-emerald-600 font-medium flex items-center gap-0.5"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5 12 21m0 0-7.5-7.5M12 21V3"/></svg> —</span><span class="text-slate-400 ml-2">环比上月（以数据看板为准）</span></div>
-            </div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5">
-              <div class="flex items-start justify-between mb-3">
-                <div>
-                  <p class="text-sm font-medium text-slate-500">差评率</p>
-                  <p class="text-3xl font-bold text-slate-900 mt-1">4.82%</p>
-                </div>
-                <div class="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg></div>
-              </div>
-              <div class="flex items-center text-sm"><span class="text-emerald-600 font-medium flex items-center gap-0.5"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5 12 21m0 0-7.5-7.5M12 21V3"/></svg> 0.6%</span><span class="text-slate-400 ml-2">较上月下降</span></div>
-            </div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5">
-              <div class="flex items-start justify-between mb-3">
-                <div>
-                  <p class="text-sm font-medium text-slate-500">平均响应时长</p>
-                  <p class="text-3xl font-bold text-slate-900 mt-1">5.4h</p>
-                </div>
-                <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg></div>
-              </div>
-              <div class="flex items-center text-sm"><span class="text-emerald-600 font-medium flex items-center gap-0.5"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5 12 21m0 0-7.5-7.5M12 21V3"/></svg> 18%</span><span class="text-slate-400 ml-2">效率提升</span></div>
-            </div>
-          </div>
-
-          ${categoryOverviewPanel()}
-
-          <!-- Charts row 1 -->
-          <div class="category-chart-row category-chart-primary grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-            <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-card p-6">
-              <div class="flex items-center justify-between mb-4">
-                <h3 class="text-base font-semibold text-slate-900">近 30 天客诉趋势</h3>
-                <div class="flex items-center gap-2 text-sm">
-                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-brand-500"></span>客诉量</span>
-                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>已解决</span>
-                </div>
-              </div>
-              <div class="chart-container"><canvas id="trendChart"></canvas></div>
-            </div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-6">
-              <h3 class="text-base font-semibold text-slate-900 mb-4">客诉品类分布</h3>
-              <div class="chart-container-sm"><canvas id="categoryChart"></canvas></div>
-              <div class="mt-4 space-y-2">
-                <div class="flex items-center justify-between text-sm"><span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-brand-500"></span>厨房小电</span><span class="font-semibold text-slate-900">38%</span></div>
-                <div class="flex items-center justify-between text-sm"><span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-blue-500"></span>生活电器</span><span class="font-semibold text-slate-900">27%</span></div>
-                <div class="flex items-center justify-between text-sm"><span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>个护健康</span><span class="font-semibold text-slate-900">20%</span></div>
-                <div class="flex items-center justify-between text-sm"><span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-slate-300"></span>其他</span><span class="font-semibold text-slate-900">15%</span></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Charts row 2 + table -->
-          <div class="category-chart-row category-chart-secondary grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-6">
-              <h3 class="text-base font-semibold text-slate-900 mb-4">TOP5 问题部件</h3>
-              <div class="chart-container"><canvas id="partsChart"></canvas></div>
-            </div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-6">
-              <h3 class="text-base font-semibold text-slate-900 mb-4">品类满意度对比</h3>
-              <div class="chart-container"><canvas id="satisfactionChart"></canvas></div>
-            </div>
-          </div>
-
-          <!-- Table -->
-          <div class="bg-white rounded-xl border border-slate-200 shadow-card overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h3 class="text-base font-semibold text-slate-900">最新客诉工单</h3>
-              <a href="#" class="text-sm font-medium text-brand-600 hover:text-brand-700">查看全部</a>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm text-left">
-                <thead class="bg-slate-50 text-slate-500 font-medium">
-                  <tr>
-                    <th class="px-6 py-3">工单编号</th>
-                    <th class="px-6 py-3">品类</th>
-                    <th class="px-6 py-3">问题描述</th>
-                    <th class="px-6 py-3">渠道</th>
-                    <th class="px-6 py-3">状态</th>
-                    <th class="px-6 py-3">时间</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                  <tr class="hover:bg-slate-50 transition">
-                    <td class="px-6 py-4 font-medium text-slate-900">CS-20260815001</td>
-                    <td class="px-6 py-4">电热水壶</td>
-                    <td class="px-6 py-4 text-slate-600 max-w-xs truncate">烧水异味，烧开后有塑料味</td>
-                    <td class="px-6 py-4">京东</td>
-                    <td class="px-6 py-4"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700">处理中</span></td>
-                    <td class="px-6 py-4 text-slate-500">10 分钟前</td>
-                  </tr>
-                  <tr class="hover:bg-slate-50 transition">
-                    <td class="px-6 py-4 font-medium text-slate-900">CS-20260815002</td>
-                    <td class="px-6 py-4">空气炸锅</td>
-                    <td class="px-6 py-4 text-slate-600 max-w-xs truncate">加热不均匀，食物半生不熟</td>
-                    <td class="px-6 py-4">天猫</td>
-                    <td class="px-6 py-4"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">已解决</span></td>
-                    <td class="px-6 py-4 text-slate-500">35 分钟前</td>
-                  </tr>
-                  <tr class="hover:bg-slate-50 transition">
-                    <td class="px-6 py-4 font-medium text-slate-900">CS-20260815003</td>
-                    <td class="px-6 py-4">加湿器</td>
-                    <td class="px-6 py-4 text-slate-600 max-w-xs truncate">出雾量小，无法满足卧室使用</td>
-                    <td class="px-6 py-4">抖音商城</td>
-                    <td class="px-6 py-4"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700">待跟进</span></td>
-                    <td class="px-6 py-4 text-slate-500">1 小时前</td>
-                  </tr>
-                  <tr class="hover:bg-slate-50 transition">
-                    <td class="px-6 py-4 font-medium text-slate-900">CS-20260815004</td>
-                    <td class="px-6 py-4">电饭煲</td>
-                    <td class="px-6 py-4 text-slate-600 max-w-xs truncate">内胆涂层脱落，担心安全</td>
-                    <td class="px-6 py-4">拼多多</td>
-                    <td class="px-6 py-4"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700">已受理</span></td>
-                    <td class="px-6 py-4 text-slate-500">2 小时前</td>
-                  </tr>
-                  <tr class="hover:bg-slate-50 transition">
-                    <td class="px-6 py-4 font-medium text-slate-900">CS-20260815005</td>
-                    <td class="px-6 py-4">破壁机</td>
-                    <td class="px-6 py-4 text-slate-600 max-w-xs truncate">运行噪音过大，影响家人休息</td>
-                    <td class="px-6 py-4">京东</td>
-                    <td class="px-6 py-4"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">已解决</span></td>
-                    <td class="px-6 py-4 text-slate-500">3 小时前</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        `
+        render: () => ''  // 由下方数据看板（analysisDashboardPanel / categoryDashboardPanel / presalesPanel）按接口数据渲染
       },
       'production': {
         title: '生产环节分析',
         breadcrumb: '生产环节',
-        render: () => tagPanel('production', '生产环节标签体系', '设计研发 → 原材料 → 制造 → 质检 → 包装 → 仓储，逐级下钻到客诉') + `
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5"><p class="text-sm text-slate-500">原料环节客诉占比</p><p class="text-2xl font-bold text-slate-900 mt-1">12.4%</p><div class="mt-2 w-full h-1.5 bg-slate-100 rounded-full"><div class="h-full bg-amber-500 rounded-full" style="width:12.4%"></div></div></div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5"><p class="text-sm text-slate-500">组装环节客诉占比</p><p class="text-2xl font-bold text-slate-900 mt-1">34.8%</p><div class="mt-2 w-full h-1.5 bg-slate-100 rounded-full"><div class="h-full bg-brand-500 rounded-full" style="width:34.8%"></div></div></div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5"><p class="text-sm text-slate-500">质检环节拦截率</p><p class="text-2xl font-bold text-slate-900 mt-1">89.2%</p><div class="mt-2 w-full h-1.5 bg-slate-100 rounded-full"><div class="h-full bg-emerald-500 rounded-full" style="width:89.2%"></div></div></div>
-          </div>
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-6">
-              <h3 class="text-base font-semibold text-slate-900 mb-4">生产环节客诉漏斗</h3>
-              <div class="chart-container"><canvas id="productionFunnelChart"></canvas></div>
-            </div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-6">
-              <h3 class="text-base font-semibold text-slate-900 mb-4">各环节趋势</h3>
-              <div class="chart-container"><canvas id="productionTrendChart"></canvas></div>
-            </div>
-          </div>
-        `
+        render: () => ''  // 由下方数据看板（analysisDashboardPanel / categoryDashboardPanel / presalesPanel）按接口数据渲染
       },
       'parts': {
         title: '产品部件分析',
         breadcrumb: '产品部件',
-        render: () => tagPanel('parts', '产品部件标签体系', '部件大类 → 具体部件，点击叶子查看相关客诉内容') + `
-          <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-6">
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5 lg:col-span-2"><h3 class="text-base font-semibold text-slate-900 mb-4">部件客诉 TOP10</h3><div class="chart-container"><canvas id="partsTopChart"></canvas></div></div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5"><p class="text-sm text-slate-500">最高频问题部件</p><p class="text-xl font-bold text-slate-900 mt-1">电源线 / 插头</p><p class="text-sm text-slate-500 mt-1">占比 21.3%</p></div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5"><p class="text-sm text-slate-500">部件关联客诉率</p><p class="text-xl font-bold text-slate-900 mt-1">37.6%</p><p class="text-sm text-slate-500 mt-1">较上月 +2.4%</p></div>
-          </div>
-        `
+        render: () => ''  // 由下方数据看板（analysisDashboardPanel / categoryDashboardPanel / presalesPanel）按接口数据渲染
       },
       'function': {
         title: '功能分析',
         breadcrumb: '功能分析',
-        render: () => tagPanel('function', '功能缺陷标签体系', '功能缺陷 / 性能 / 质量 / 安全隐患等一级 → 二级子标签') + `
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-6">
-              <h3 class="text-base font-semibold text-slate-900 mb-4">功能异常分布</h3>
-              <div class="chart-container"><canvas id="functionBarChart"></canvas></div>
-            </div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-6">
-              <h3 class="text-base font-semibold text-slate-900 mb-4">功能痛点词云</h3>
-              <div class="h-80 flex items-center justify-center bg-slate-50 rounded-lg border border-slate-100">
-                <div class="relative w-full h-full flex flex-wrap content-center justify-center gap-3 p-6">
-                  <span class="text-xl font-bold text-brand-600">噪音大</span>
-                  <span class="text-lg font-semibold text-slate-700">加热慢</span>
-                  <span class="text-2xl font-bold text-blue-600">不灵敏</span>
-                  <span class="text-base text-slate-500">漏水</span>
-                  <span class="text-lg font-semibold text-emerald-600">清洗难</span>
-                  <span class="text-xl font-bold text-rose-500">异味</span>
-                  <span class="text-base text-slate-600">耗电</span>
-                  <span class="text-lg font-semibold text-amber-600">易损坏</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        `
+        render: () => ''  // 由下方数据看板（analysisDashboardPanel / categoryDashboardPanel / presalesPanel）按接口数据渲染
       },
       'customer': {
         title: '客户画像',
         breadcrumb: '客户画像',
-        render: () => tagPanel('customer', '客户画像标签维度', '地域 / 人口 / 场景维度，展开取值查看客诉') + `
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5"><p class="text-sm text-slate-500">核心投诉人群</p><p class="text-xl font-bold text-slate-900 mt-1">25-34 岁女性</p><p class="text-sm text-slate-500 mt-1">占比 42%</p></div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5"><p class="text-sm text-slate-500">复购客户客诉率</p><p class="text-xl font-bold text-slate-900 mt-1">3.1%</p><p class="text-sm text-slate-500 mt-1">低于新客 1.8pp</p></div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5"><p class="text-sm text-slate-500">高价值客户投诉</p><p class="text-xl font-bold text-slate-900 mt-1">186 单</p><p class="text-sm text-slate-500 mt-1">需优先跟进</p></div>
-          </div>
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-6"><h3 class="text-base font-semibold text-slate-900 mb-4">客户年龄分布</h3><div class="chart-container"><canvas id="customerAgeChart"></canvas></div></div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-6"><h3 class="text-base font-semibold text-slate-900 mb-4">购买渠道分布</h3><div class="chart-container"><canvas id="customerChannelChart"></canvas></div></div>
-          </div>
-        `
+        render: () => ''  // 由下方数据看板（analysisDashboardPanel / categoryDashboardPanel / presalesPanel）按接口数据渲染
       },
       'lifecycle': {
         title: '生命周期分析',
         breadcrumb: '生命周期',
-        render: () => tagPanel('lifecycle', '产品生命周期阶段', '购买前 → 开箱 → 使用 → 售后，点击阶段查看典型客诉') + `
-          <div class="bg-white rounded-xl border border-slate-200 shadow-card p-6 mb-6">
-            <h3 class="text-base font-semibold text-slate-900 mb-4">产品使用周期与客诉密度</h3>
-            <div class="chart-container"><canvas id="lifecycleChart"></canvas></div>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5"><p class="text-sm text-slate-500">7 天内客诉</p><p class="text-2xl font-bold text-slate-900 mt-1">18.5%</p></div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5"><p class="text-sm text-slate-500">30-90 天客诉</p><p class="text-2xl font-bold text-slate-900 mt-1">31.2%</p></div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5"><p class="text-sm text-slate-500">过保客诉</p><p class="text-2xl font-bold text-slate-900 mt-1">12.7%</p></div>
-          </div>
-        `
+        render: () => ''  // 由下方数据看板（analysisDashboardPanel / categoryDashboardPanel / presalesPanel）按接口数据渲染
       },
       'orders': {
         title: '订单交易分析',
         breadcrumb: '订单交易',
-        render: () => tagPanel('orders', '订单交易维度', '价格带 / 平台 / 促销 / 在保 / 时间，逐级下钻') + `
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5"><p class="text-sm text-slate-500">客诉订单占比</p><p class="text-2xl font-bold text-slate-900 mt-1">2.36%</p></div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5"><p class="text-sm text-slate-500">退货退款率</p><p class="text-2xl font-bold text-slate-900 mt-1">1.12%</p></div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5"><p class="text-sm text-slate-500">赔付金额（月）</p><p class="text-2xl font-bold text-slate-900 mt-1">¥128,450</p></div>
-          </div>
-          <div class="bg-white rounded-xl border border-slate-200 shadow-card p-6">
-            <h3 class="text-base font-semibold text-slate-900 mb-4">客诉订单金额分布</h3>
-            <div class="chart-container"><canvas id="orderAmountChart"></canvas></div>
-          </div>
-        `
+        render: () => ''  // 由下方数据看板（analysisDashboardPanel / categoryDashboardPanel / presalesPanel）按接口数据渲染
       },
       'semantic': {
         title: '咨询与购买阻力',
         breadcrumb: '咨询与购买阻力',
-        render: () => tagPanel('semantic', '语义聚合 · 标签体系', '情感极性 / 问题性质 / 高频关键词 / 诉求意图，展开查看客诉原文') + `
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-6">
-              <h3 class="text-base font-semibold text-slate-900 mb-4">情感倾向分布</h3>
-              <div class="chart-container"><canvas id="sentimentChart"></canvas></div>
-            </div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-6">
-              <h3 class="text-base font-semibold text-slate-900 mb-4">语义主题聚类</h3>
-              <div class="space-y-3">
-                <div><div class="flex justify-between text-sm mb-1"><span>产品质量</span><span class="font-medium">34%</span></div><div class="w-full h-2 bg-slate-100 rounded-full"><div class="h-full bg-brand-500 rounded-full" style="width:34%"></div></div></div>
-                <div><div class="flex justify-between text-sm mb-1"><span>物流体验</span><span class="font-medium">22%</span></div><div class="w-full h-2 bg-slate-100 rounded-full"><div class="h-full bg-blue-500 rounded-full" style="width:22%"></div></div></div>
-                <div><div class="flex justify-between text-sm mb-1"><span>售后服务</span><span class="font-medium">18%</span></div><div class="w-full h-2 bg-slate-100 rounded-full"><div class="h-full bg-emerald-500 rounded-full" style="width:18%"></div></div></div>
-                <div><div class="flex justify-between text-sm mb-1"><span>使用指导</span><span class="font-medium">15%</span></div><div class="w-full h-2 bg-slate-100 rounded-full"><div class="h-full bg-amber-500 rounded-full" style="width:15%"></div></div></div>
-                <div><div class="flex justify-between text-sm mb-1"><span>价格争议</span><span class="font-medium">11%</span></div><div class="w-full h-2 bg-slate-100 rounded-full"><div class="h-full bg-slate-400 rounded-full" style="width:11%"></div></div></div>
-              </div>
-            </div>
-          </div>
-        `
+        render: () => ''  // 由下方数据看板（analysisDashboardPanel / categoryDashboardPanel / presalesPanel）按接口数据渲染
       },
       'brand': {
         title: '渠道与营销分析',
         breadcrumb: '渠道与营销分析',
-        render: () => tagPanel('brand', '触点渠道 · 客诉来源', '客服聊天 / 商品评价 / 退货原因等触点下钻客诉') + `
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5"><p class="text-sm text-slate-500">品牌提及客诉</p><p class="text-2xl font-bold text-slate-900 mt-1">638</p></div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5"><p class="text-sm text-slate-500">活动相关客诉</p><p class="text-2xl font-bold text-slate-900 mt-1">142</p></div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5"><p class="text-sm text-slate-500">营销敏感词占比</p><p class="text-2xl font-bold text-slate-900 mt-1">8.7%</p></div>
-          </div>
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-6"><h3 class="text-base font-semibold text-slate-900 mb-4">营销 campaign 客诉波动</h3><div class="chart-container"><canvas id="brandCampaignChart"></canvas></div></div>
-            <div class="bg-white rounded-xl border border-slate-200 shadow-card p-6"><h3 class="text-base font-semibold text-slate-900 mb-4">渠道品牌口碑对比</h3><div class="chart-container"><canvas id="brandChannelChart"></canvas></div></div>
-          </div>
-        `
+        render: () => ''  // 由下方数据看板（analysisDashboardPanel / categoryDashboardPanel / presalesPanel）按接口数据渲染
       },
       'brand-risk': {
         title: '行动中心',
@@ -2279,8 +2096,6 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
 
     const ANALYSIS_DASHBOARD_DATA=API_DATA.analysisDashboardData;
     const ANALYSIS_MODULE_IDS=Object.keys(ANALYSIS_DASHBOARD_DATA);
-    const LEGACY_ANALYSIS_RENDERS={};
-    ANALYSIS_MODULE_IDS.forEach(function(id){ LEGACY_ANALYSIS_RENDERS[id]=modules[id].render; });
 
     function analysisKpiStrip(config){
       const months=getCategorySixMonthRange(DEFAULT_MONTH);
@@ -2298,14 +2113,26 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
         <div class="category-summary-item"><span>峰值月份</span><strong>${+months[peakIdx].split('-')[1]} 月</strong><small>${series[peakIdx]} 条</small></div>
         <div class="category-summary-item"><span>客诉最高二级分类</span><strong title="${esc(config.summary.peakSecondary||'')}">${esc(config.summary.peakSecondary||'—')}</strong><small>${share!=null?'占 '+share+'%':''}</small></div>
         <div class="category-summary-item"><span>TOP1 标签</span><strong title="${esc(top.name||'')}">${esc(top.name||'—')}</strong><small>${top.count?top.count+' 条 · 占 '+Math.round(top.count*1000/Math.max(total,1))/10+'%':''}</small></div>
-        <div class="category-summary-item"><span>高风险标签</span><strong>${config.summary.riskTagCount} 项</strong><small>${esc((config.tags||[]).slice(0,2).join('、'))}</small></div>
+        <div class="category-summary-item"><span>高风险标签</span><strong>${config.summary.riskTagCount||0} 项</strong><small title="${esc((config.summary.riskTags||[]).join('、'))}">${esc((config.summary.riskTags||[]).slice(0,2).join('、')||'无明显高风险')}</small></div>
       </section>`;
+    }
+    function analysisHeadline(config,title){
+      const months=getCategorySixMonthRange(DEFAULT_MONTH);
+      const series=months.map(m=>Number(config.monthSeries?.[m]||0));
+      const cur=series[5]||0, prev=series[4]||0;
+      const mom=prev?Math.round((cur-prev)*1000/prev)/10:null;
+      const top=(config.topTags||[])[0];
+      const share=(config.shares||[])[0];
+      const risk=(config.summary.riskTags||[]).slice(0,3);
+      if(!config.summary.total) return '';
+      return `<div class="analysis-headline"><span class="lbl">本期结论</span><span class="num">${esc(config.summary.peakSecondary||'—')}</span><span>${esc(title)}最集中在 <b>${esc(config.summary.peakSecondary||'—')}</b>${share!=null?'（占 '+share+'%）':''}；${+months[5].split('-')[1]} 月 <b>${cur}</b> 条${mom==null?'':'（环比 '+(mom>0?'+':'')+mom+'%）'}${top?'；TOP1 标签 <b>'+esc(top.name)+'</b> '+top.count+' 条':''}${risk.length?'；高风险标签：<b>'+esc(risk.join('、'))+'</b>':''}。</span></div>`;
     }
     function analysisDashboardPanel(id){
       const config=ANALYSIS_DASHBOARD_DATA[id];
       const topTags=(config.topTags||[]).slice(0,10);
       const max=topTags[0]?.count||1;
       return `<section class="category-range"><div><label for="analysisEndMonth">统计截止月</label><input id="analysisEndMonth" type="month" value="${DEFAULT_MONTH}"/><button type="button" onclick="__queryAnalysisRange()">查询近 6 个月</button></div><span id="analysisRangeStatus">真实数据统计</span></section>
+        ${analysisHeadline(config,config.title)}
         ${analysisKpiStrip(config)}
         <section class="category-dashboard-grid"><article class="category-dashboard-card"><div class="category-dashboard-head"><div><h3>主要分类客诉占比</h3><p>${config.secondary.join('、')||'暂无数据'}</p></div></div><div class="category-dashboard-chart"><canvas id="analysisSecondaryDonut"></canvas></div></article><article class="category-dashboard-card"><div class="category-dashboard-head"><div><h3>连续 6 个月客诉趋势</h3><p>基于投诉时间，缺失时使用入库时间</p></div></div><div class="category-dashboard-chart"><canvas id="analysisTrendChart"></canvas></div></article><article class="category-dashboard-card full"><div class="category-dashboard-head"><div><h3>客诉标签 TOP10</h3><p>按真实客诉数量从高到低排列，点击标签进入客诉明细</p></div><span class="text-xs text-slate-500">近 6 个月</span></div><div class="top-category-list">${topTags.map((tag,i)=>`<button class="top-category-row" onclick="__showAnalysisDetail('${id}','${esc(tag.name)}')"><span class="top-rank ${i<3?'hot':''}">${String(i+1).padStart(2,'0')}</span><span class="top-name">${esc(tag.name)}</span><span class="top-bar-track"><span class="top-bar-fill" style="width:${Math.round(tag.count/max*100)}%;display:block"></span></span><span class="top-count">${tag.count}</span></button>`).join('')||'<div class="p-6 text-center text-slate-400">暂无可展示的数据</div>'}</div></article></section>`;
     }
@@ -2324,29 +2151,62 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
     modules.category.render=()=>categoryDashboardPanel();
     ANALYSIS_MODULE_IDS.forEach(function(id){ modules[id].render=()=>analysisDashboardPanel(id); });
     function presalesPanel(){
-      return '<div id="presalesRoot" class="presales-page"><div class="presales-loading">正在从原声数据汇总咨询主题…</div></div>';
+      return '<div id="presalesRoot" class="ps-page"><div class="presales-loading">正在从原声数据汇总咨询主题…</div></div>';
     }
+    function psStripPrefix(text){ return String(text||'').replace(/^针对「[^」]*」：/,''); }
     async function initPresalesPanel(){
       const root=document.getElementById('presalesRoot');
       if(!root) return;
       try{
         const payload=await loadApiJson('analysis/presales');
-        const data=payload.data||{};
-        API_DATA.presales=data;
-        const themes=(data.top_themes||[]).map(function(item){return '<div class="presales-theme-kpi"><span>'+esc(item.theme)+'</span><strong>'+item.count+'</strong></div>';}).join('')||'<div class="text-sm text-slate-400">暂无主题</div>';
-        const cats=(data.categories||[]).map(function(cat){
-          const blocks=(cat.themes||[]).map(function(th){
-            const products=(th.products||[]).map(function(item){return '<li><span>'+esc((item.brand?item.brand+' · ':'')+(item.item_title||'未标明商品'))+'</span><b>'+item.count+'</b></li>';}).join('')||'<li>暂无关联商品</li>';
-            const samples=(th.samples||[]).map(function(item){return '<button type="button" class="presales-sample" onclick="__openComplaintDetail('+item.id+')"><strong>'+esc((item.brand||'')+' · '+(item.item_title||''))+'</strong><p>'+esc(item.text||'')+'</p></button>';}).join('')||'<p class="text-xs text-slate-400">暂无样本</p>';
-            return '<article class="presales-theme"><header><h4>'+esc(th.theme)+'</h4><span>'+th.count+' 条</span></header><div class="presales-cols"><div><h5>关联商品</h5><ul>'+products+'</ul></div><div><h5>详情页卖点补充</h5><p>'+esc(th.faq||'')+'</p><h5>客服话术</h5><p class="script">'+esc(th.script||'')+'</p></div></div><div class="presales-samples">'+samples+'</div></article>';
+        const d=payload.data||{};
+        API_DATA.presales=d;
+        const top=d.top_barrier;
+        const m=d.month?(+d.month.split('-')[1])+' 月':'本月';
+        const mom=d.month_mom;
+        const momTxt=mom==null?'无上月数据':('环比 '+(mom>0?'+':'')+mom+'%');
+        const cats=d.categories||[];
+        const head=top?`<div class="ps-head-main"><span class="ps-eyebrow">最大购买阻力 · 近 6 个月</span><div class="ps-head-title">${esc(top.category_l3)} · ${esc(top.theme)} <b>${top.count}</b><em>条</em></div><p>售前咨询共 <b>${d.consult_count} 条</b>（占全部原声 ${d.consult_share}%），${m} ${d.month_consult} 条（${momTxt}）。「${esc(top.category_l3)}·${esc(top.theme)}」占该品类咨询 <b>${top.share_in_category}%</b>，建议电商先补详情页、客服统一口径。</p></div>`:'<div class="ps-head-main"><span class="ps-eyebrow">最大购买阻力</span><div class="ps-head-title">暂无咨询数据</div></div>';
+        const top3=(d.top3_themes||[]).map(t=>t.theme).join('、');
+        const kpis=`<div class="ps-head-kpis">
+          <div class="ps-kpi"><span>售前咨询</span><strong>${d.consult_count||0}</strong><small>占全部原声 ${d.consult_share||0}%</small></div>
+          <div class="ps-kpi"><span>${m}咨询</span><strong>${d.month_consult||0}</strong><small class="${mom>0?'up':(mom<0?'down':'')}">${momTxt}</small></div>
+          <div class="ps-kpi"><span>TOP3 主题占比</span><strong>${d.top3_share||0}%</strong><small title="${esc(top3)}">${esc(top3||'—')}</small></div>
+          <div class="ps-kpi"><span>涉及品类</span><strong>${d.category_count||0}</strong><small>最多：${esc((cats[0]||{}).category_l3||'—')} ${(cats[0]||{}).count||0} 条</small></div>
+        </div>`;
+        const themes=(d.top_themes||[]).slice().sort((a,b)=>(a.theme==='其他咨询')-(b.theme==='其他咨询')||b.count-a.count);
+        const chartH=Math.max(160,themes.length*24+24);
+        const catMax=(cats[0]||{}).count||1;
+        const catRank=cats.map((c,i)=>`<button type="button" class="ps-cat-row ${i<2?'hot':''}" onclick="__psOpenCat(${i})"><i>${String(i+1).padStart(2,'0')}</i><span>${esc(c.category_l3)}</span><span class="bar"><span style="width:${Math.round(c.count/catMax*100)}%"></span><em>${esc(c.top_theme||'')} ${c.top_theme_count||''}</em></span><b>${c.count}</b></button>`).join('');
+        const blocks=cats.map((c,i)=>{
+          const real=(c.themes||[]).filter(t=>t.theme!=='其他咨询');
+          const shown=real.slice(0,3);
+          const rest=(c.themes||[]).filter(t=>!shown.includes(t));
+          const second=real.slice(1,3).map(t=>esc(t.theme)+' '+t.count+' 条').join('、');
+          const concl=c.top_theme?`最大阻力 <b>${esc(c.top_theme)} ${c.top_theme_count} 条</b>（占 ${c.top_theme_share}%）${second?'，其次 '+second:''}`:'暂无明确主题';
+          const body=shown.map(t=>{
+            const prods=(t.products||[]).slice(0,2).map(p=>esc(p.item_title||'未标明商品')+' '+p.count).join(' · ');
+            const samples=(t.samples||[]).map(x=>`<li onclick="__openComplaintDetail(${x.id})"><span>${esc(x.platform||'')}</span>${esc(x.text||'')}</li>`).join('');
+            return `<div class="ps-theme"><header><h5>${esc(t.theme)}</h5><span class="ps-chip">${t.count} 条 · ${t.share_in_category}%</span><span class="ps-meta" title="${prods}">关联商品：${prods||'—'}</span></header>
+              <div class="ps-actions"><div class="ps-action"><h6>详情页补充 · 电商运营</h6><p>${esc(psStripPrefix(t.faq))}</p></div><div class="ps-action script"><h6>客服话术 · 客服中心</h6><p>${esc(t.script||'')}</p></div></div>
+              ${samples?`<details class="ps-samples"><summary>查看 ${(t.samples||[]).length} 条典型原声</summary><ul>${samples}</ul></details>`:''}</div>`;
           }).join('');
-          return '<section class="presales-cat"><div class="presales-cat-head"><h3>'+esc(cat.category_l3)+'</h3><span>'+cat.count+' 条咨询</span></div>'+blocks+'</section>';
+          const more=rest.length?`<div class="ps-more">其他主题：${rest.map(t=>`<span class="ps-chip gray">${esc(t.theme)} ${t.count}</span>`).join('')}</div>`:'';
+          return `<details class="ps-cat ${i<2?'hot':''}" id="psCat${i}" ${i<2?'open':''}><summary><span class="rk">${String(i+1).padStart(2,'0')}</span><h4>${esc(c.category_l3)}<small>${c.count} 条 · 占咨询 ${c.share}%</small></h4><p>${concl}</p><span class="chev">▼</span></summary><div class="ps-cat-body">${body}${more}</div></details>`;
         }).join('')||'<p class="text-sm text-slate-400">暂无咨询数据</p>';
-        root.innerHTML='<section class="presales-hero"><div><h2>咨询与购买阻力</h2><p>面向营销/电商与客服：按品类拆出售前高频问题，并给出可落地的详情页补充与话术（缓存规则生成，不现场调模型）。</p></div><div class="presales-kpis"><div><span>咨询原声</span><strong>'+(data.consult_count||0)+'</strong><small>占全部 '+(data.consult_share||0)+'%</small></div></div></section><section class="presales-themes"><h3>高频主题</h3><div class="presales-theme-row">'+themes+'</div></section>'+cats;
+        root.innerHTML=`<section class="ps-headline">${head}${kpis}</section>
+          <section class="ps-grid"><article class="ps-card"><div class="ps-card-head"><h3>咨询主题分布</h3><span>按提及次数排序 · 橙色为 TOP3 · 其他咨询置底</span></div><div style="height:${chartH}px"><canvas id="psThemeChart"></canvas></div></article>
+          <article class="ps-card"><div class="ps-card-head"><h3>品类咨询排行</h3><span>条内为该品类最大阻力 · 点击跳转</span></div><div class="ps-cat-rank">${catRank}</div></article></section>
+          <h3 class="ps-section-title">分品类行动建议<small>按咨询量排序，默认展开前 2 个品类；建议按主题模板生成，数字与排序来自数据</small></h3>${blocks}`;
+        const realOrder=themes.filter(t=>t.theme!=='其他咨询').map(t=>t.theme);
+        const colors=themes.map(t=>t.theme==='其他咨询'?'#e2e8f0':(realOrder.indexOf(t.theme)<3?'#ea580c':'#cbd5e1'));
+        const ctx=document.getElementById('psThemeChart');
+        if(ctx) newChart(ctx,{type:'bar',data:{labels:themes.map(t=>t.theme),datasets:[{data:themes.map(t=>t.count),backgroundColor:colors,borderRadius:4,barPercentage:.72,categoryPercentage:.9}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw+' 条 · '+((themes[c.dataIndex]||{}).share||0)+'%'}}},scales:{x:{grid:{color:'#f1f5f9'},ticks:{color:'#94a3b8',font:{size:12}}},y:{grid:{display:false},ticks:{color:'#334155',font:{size:12}}}}},plugins:[{id:'psLabels',afterDatasetsDraw(chart){const {ctx:c}=chart;const meta=chart.getDatasetMeta(0);c.save();c.font='600 12px Inter, sans-serif';c.textBaseline='middle';meta.data.forEach((bar,i)=>{c.fillStyle=i<0?'#000':(colors[i]==='#ea580c'?'#c2410c':'#64748b');c.fillText(String(themes[i].count),bar.x+6,bar.y);});c.restore();}}]});
       }catch(error){
         root.innerHTML='<div class="complaint-detail-error">加载失败：'+esc(error.message||error)+'</div>';
       }
     }
+    window.__psOpenCat=function(i){const el=document.getElementById('psCat'+i);if(!el)return;el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'});};
     modules.semantic.render=()=>presalesPanel();
 
     // Chart instances cleanup
@@ -2488,7 +2348,7 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
       const level2=document.getElementById('categoryLevel2Donut');
       if(level2) newChart(level2,{type:'doughnut',data:{labels:CATEGORY_LEVEL2.slice(0,6).map(item=>item.name),datasets:[{data:CATEGORY_LEVEL2.slice(0,6).map(item=>item.count),backgroundColor:DOUGHNUT_PALETTE,borderColor:'#fff',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:7,padding:12}}}}});
       const level2Bar=document.getElementById('categoryLevel2Bar');
-      if(level2Bar) newChart(level2Bar,{type:'bar',data:{labels:CATEGORY_LEVEL2.map(item=>item.name),datasets:[{data:CATEGORY_LEVEL2.map(item=>item.count),backgroundColor:'#f97316',borderRadius:7}]},options:{...commonOptions(),indexAxis:'y',plugins:{legend:{display:false}}}});
+      if(level2Bar) newChart(level2Bar,{type:'bar',data:{labels:CATEGORY_LEVEL2.map(item=>item.name),datasets:[{data:CATEGORY_LEVEL2.map(item=>item.count),backgroundColor:CATEGORY_LEVEL2.map((_,i)=>i<3?'#ea580c':'#cbd5e1'),borderRadius:7}]},options:{...commonOptions(),indexAxis:'y',plugins:{legend:{display:false}}}});
       const trend=document.getElementById('categorySixMonthTrend');
       const momEl=document.getElementById('categoryMomChange');
       if(momEl&&API_DATA.momChange) momEl.textContent=API_DATA.momChange;
@@ -2550,243 +2410,24 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
       const data=HOME_MONTH_DATA[key];
       const status=document.getElementById('homeDataStatus');
       if(status){ const p=key.split('-'); status.textContent='已加载 '+p[0]+' 年 '+(+p[1])+' 月真实数据'; }
+      [['homeCategorySub',data.categoryLabels],['homeProductionSub',data.productionLabels],['homeProfileSub',data.profileLabels],['homePlatformSub',data.platformLabels]].forEach(([id,labels])=>{const el=document.getElementById(id);if(el) el.textContent=(labels||[]).join('、')||'本月暂无数据';});
       const category=document.getElementById('homeCategoryBreakdown');
       if(category) newChart(category,{type:'doughnut',data:{labels:data.categoryLabels,datasets:[{data:data.category,backgroundColor:DOUGHNUT_PALETTE.slice(0,5),borderColor:'#fff',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:7,padding:12}}}}});
       const production=document.getElementById('homeProductionBreakdown');
-      if(production) newChart(production,{type:'bar',data:{labels:data.productionLabels,datasets:[{data:data.production,backgroundColor:['#EA580C','#F28E2B','#F6B26B','#E9C46A','#C97A40'],borderRadius:6}]},options:{...commonOptions(),indexAxis:'y',plugins:{legend:{display:false}}}});
+      if(production) newChart(production,{type:'bar',data:{labels:data.productionLabels,datasets:[{data:data.production,backgroundColor:(data.production||[]).map((_,i)=>i<3?'#ea580c':'#cbd5e1'),borderRadius:6}]},options:{...commonOptions(),indexAxis:'y',plugins:{legend:{display:false}}}});
       const profile=document.getElementById('homeProfileBreakdown');
       if(profile) newChart(profile,{type:'doughnut',data:{labels:data.profileLabels,datasets:[{data:data.profile,backgroundColor:DOUGHNUT_PALETTE.slice(0,5),borderColor:'#fff',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:7,padding:12}}}}});
       const platform=document.getElementById('homePlatformChart');
-      if(platform) newChart(platform,{type:'bar',data:{labels:data.platformLabels,datasets:[{label:'客诉量',data:data.platform,backgroundColor:['#f97316','#fb923c','#fdba74','#60a5fa','#34d399'],borderRadius:8,barPercentage:.62}]},options:{...commonOptions(),plugins:{legend:{display:false}}}});
+      if(platform) newChart(platform,{type:'bar',data:{labels:data.platformLabels,datasets:[{label:'客诉量',data:data.platform,backgroundColor:(data.platform||[]).map((_,i)=>i<3?'#ea580c':'#cbd5e1'),borderRadius:8,barPercentage:.62}]},options:{...commonOptions(),plugins:{legend:{display:false}}}});
     }
     window.__queryHomeMonth=function(){
       const input=document.getElementById('homeMonth');
-      const month=input&&input.value||'2026-08';
+      const month=input&&input.value||DEFAULT_MONTH;
       const brandInput=document.getElementById('homeBrandEndMonth');
       destroyCharts();
       initHomeBrandCharts(brandInput&&brandInput.value||DEFAULT_MONTH);
       initHomeCharts(month);
     };
-    function initCategoryReportCharts(name){
-      const seed=Array.from(name).reduce((sum,ch)=>sum+ch.charCodeAt(0),0)%11;
-      const donut=document.getElementById('categoryIssueDonut');
-      if(donut) newChart(donut,{type:'doughnut',data:{labels:['性能异常','质量耐久','使用体验','售后服务','其他'],datasets:[{data:[32+seed%4,24,18,15,11-seed%4],backgroundColor:DOUGHNUT_PALETTE.slice(0,5),borderColor:'#fff',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:7,padding:14}}}}});
-      const model=document.getElementById('categoryModelBar');
-      if(model) newChart(model,{type:'bar',data:{labels:[name+' A1',name+' B2',name+' C1',name+' D3',name+' E1'],datasets:[{data:[86+seed,72,58+seed,43,31],backgroundColor:['#f97316','#fb923c','#fdba74','#93c5fd','#cbd5e1'],borderRadius:7}]},options:{...commonOptions(),indexAxis:'y',plugins:{legend:{display:false}}}});
-      const trend=document.getElementById('categoryTrendLine');
-      if(trend) newChart(trend,{type:'line',data:{labels:['9月','10月','11月','12月','1月','2月','3月','4月','5月','6月','7月','8月'],datasets:[{label:'客诉量',data:[148,156,144,169,178,166,192,204,218,236,341,386].map((v,i)=>v+(i<9?seed*2:seed)),borderColor:'#f97316',backgroundColor:'rgba(249,115,22,.1)',fill:true,tension:.35,pointRadius:3},{label:'已解决',data:[136,145,137,156,165,158,180,191,205,221,310,352],borderColor:'#94a3b8',borderDash:[5,4],tension:.35,pointRadius:2}]},options:commonOptions()});
-      const channel=document.getElementById('categoryChannelChart');
-      if(channel) newChart(channel,{type:'doughnut',data:{labels:['京东/天猫','客服聊天','售后工单','社媒评论','退货原因'],datasets:[{data:[38,22,18,13,9],backgroundColor:DOUGHNUT_PALETTE.slice(0,5),borderColor:'#fff',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'56%',plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:7,padding:12}}}}});
-      const profile=document.getElementById('categoryProfileChart');
-      if(profile) newChart(profile,{type:'bar',data:{labels:['普通家庭','年轻白领','健康人群','母婴用户','银发用户'],datasets:[{data:[42,24,17,10,7],backgroundColor:'#60a5fa',borderRadius:7}]},options:{...commonOptions(),plugins:{legend:{display:false}}}});
-    }
-
-    function initCategoryCharts() {
-      const trendCtx = document.getElementById('trendChart');
-      if (trendCtx) {
-        newChart(trendCtx, {
-          type: 'line',
-          data: {
-            labels: ['7/17','7/21','7/25','7/29','8/2','8/6','8/10','8/14'],
-            datasets: [
-              { label: '客诉量', data: [82,95,88,110,105,98,120,134], borderColor: '#f97316', backgroundColor: 'rgba(249,115,22,0.1)', fill: true, tension: 0.4, pointRadius: 3 },
-              { label: '已解决', data: [78,90,85,102,100,96,115,128], borderColor: '#cbd5e1', backgroundColor: 'transparent', borderDash: [4,4], tension: 0.4, pointRadius: 3 }
-            ]
-          },
-          options: commonOptions()
-        });
-      }
-
-      const catCtx = document.getElementById('categoryChart');
-      if (catCtx) {
-        newChart(catCtx, {
-          type: 'doughnut',
-          data: {
-            labels: ['厨房小电','生活电器','个护健康','其他'],
-            datasets: [{ data: [38,27,20,15], backgroundColor: DOUGHNUT_PALETTE.slice(0,4), borderColor:'#fff', borderWidth:2 }]
-          },
-          options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false } } }
-        });
-      }
-
-      const partsCtx = document.getElementById('partsChart');
-      if (partsCtx) {
-        newChart(partsCtx, {
-          type: 'bar',
-          data: {
-            labels: ['电源线/插头','控制面板','内胆/杯体','刀片/刷头','外壳/底座'],
-            datasets: [{ label: '客诉量', data: [342,268,215,186,154], backgroundColor: ['#f97316','#fb923c','#fdba74','#fed7aa','#e2e8f0'], borderRadius: 6 }]
-          },
-          options: { ...commonOptions(), indexAxis: 'y', plugins: { legend: { display: false } } }
-        });
-      }
-
-      const satCtx = document.getElementById('satisfactionChart');
-      if (satCtx) {
-        newChart(satCtx, {
-          type: 'bar',
-          data: {
-            labels: ['电饭煲','加湿器','空气炸锅','电热水壶','破壁机'],
-            datasets: [{ label: '满意度', data: [92,84,88,79,86], backgroundColor: '#3b82f6', borderRadius: 6 }]
-          },
-          options: { ...commonOptions(), plugins: { legend: { display: false } }, scales: { y: { min: 60, max: 100, grid: { color: '#f1f5f9' } } } }
-        });
-      }
-    }
-
-    function initProductionCharts() {
-      const funnelCtx = document.getElementById('productionFunnelChart');
-      if (funnelCtx) {
-        newChart(funnelCtx, {
-          type: 'bar',
-          data: {
-            labels: ['原料','加工','组装','质检','包装','物流'],
-            datasets: [{ label: '客诉数', data: [180,245,420,95,130,285], backgroundColor: ['#f97316','#fb923c','#fdba74','#10b981','#3b82f6','#64748b'], borderRadius: 6 }]
-          },
-          options: { ...commonOptions(), plugins: { legend: { display: false } } }
-        });
-      }
-      const trendCtx = document.getElementById('productionTrendChart');
-      if (trendCtx) {
-        newChart(trendCtx, {
-          type: 'line',
-          data: {
-            labels: ['W1','W2','W3','W4'],
-            datasets: [
-              { label: '组装', data: [95,102,110,113], borderColor: '#f97316', tension: 0.3, pointRadius: 3 },
-              { label: '物流', data: [60,68,75,82], borderColor: '#3b82f6', tension: 0.3, pointRadius: 3 }
-            ]
-          },
-          options: commonOptions()
-        });
-      }
-    }
-
-    function initPartsCharts() {
-      const ctx = document.getElementById('partsTopChart');
-      if (ctx) {
-        newChart(ctx, {
-          type: 'bar',
-          data: {
-            labels: ['电源线','控制面板','内胆','刀片','外壳','密封圈','按键','底座','滤网','把手'],
-            datasets: [{ label: '客诉量', data: [342,268,215,186,154,132,118,105,92,78], backgroundColor: '#f97316', borderRadius: 5 }]
-          },
-          options: { ...commonOptions(), indexAxis: 'y', plugins: { legend: { display: false } } }
-        });
-      }
-    }
-
-    function initFunctionCharts() {
-      const ctx = document.getElementById('functionBarChart');
-      if (ctx) {
-        newChart(ctx, {
-          type: 'bar',
-          data: {
-            labels: ['加热','出雾','搅拌','定时','保温','清洗','噪音'],
-            datasets: [{ label: '异常数', data: [210,175,160,130,110,95,240], backgroundColor: '#3b82f6', borderRadius: 6 }]
-          },
-          options: { ...commonOptions(), plugins: { legend: { display: false } } }
-        });
-      }
-    }
-
-    function initCustomerCharts() {
-      const ageCtx = document.getElementById('customerAgeChart');
-      if (ageCtx) {
-        newChart(ageCtx, {
-          type: 'bar',
-          data: {
-            labels: ['18-24','25-34','35-44','45-54','55+'],
-            datasets: [{ label: '占比 %', data: [18,42,24,11,5], backgroundColor: '#f97316', borderRadius: 6 }]
-          },
-          options: { ...commonOptions(), plugins: { legend: { display: false } } }
-        });
-      }
-      const chCtx = document.getElementById('customerChannelChart');
-      if (chCtx) {
-        newChart(chCtx, {
-          type: 'doughnut',
-          data: {
-            labels: ['京东','天猫','抖音','拼多多','线下'],
-            datasets: [{ data: [35,28,18,12,7], backgroundColor: DOUGHNUT_PALETTE.slice(0,5), borderColor:'#fff', borderWidth:2 }]
-          },
-          options: { responsive: true, maintainAspectRatio: false, cutout: '65%' }
-        });
-      }
-    }
-
-    function initLifecycleChart() {
-      const ctx = document.getElementById('lifecycleChart');
-      if (ctx) {
-        newChart(ctx, {
-          type: 'line',
-          data: {
-            labels: ['0-7天','8-30天','1-3月','3-6月','6-12月','1年以上'],
-            datasets: [{ label: '客诉密度', data: [12,18,31,24,16,9], borderColor: '#f97316', backgroundColor: 'rgba(249,115,22,0.1)', fill: true, tension: 0.4, pointRadius: 4 }]
-          },
-          options: commonOptions()
-        });
-      }
-    }
-
-    function initOrderChart() {
-      const ctx = document.getElementById('orderAmountChart');
-      if (ctx) {
-        newChart(ctx, {
-          type: 'bar',
-          data: {
-            labels: ['<¥100','¥100-199','¥200-299','¥300-499','¥500-999','≥¥1000'],
-            datasets: [{ label: '客诉订单数', data: [85,142,210,165,98,45], backgroundColor: '#10b981', borderRadius: 6 }]
-          },
-          options: { ...commonOptions(), plugins: { legend: { display: false } } }
-        });
-      }
-    }
-
-    function initSemanticCharts() {
-      const ctx = document.getElementById('sentimentChart');
-      if (ctx) {
-        newChart(ctx, {
-          type: 'doughnut',
-          data: {
-            labels: ['负面','中性','正面'],
-            datasets: [{ data: [28,52,20], backgroundColor: DOUGHNUT_PALETTE.slice(0,3), borderColor:'#fff', borderWidth:2 }]
-          },
-          options: { responsive: true, maintainAspectRatio: false, cutout: '60%' }
-        });
-      }
-    }
-
-    function initBrandCharts() {
-      const campCtx = document.getElementById('brandCampaignChart');
-      if (campCtx) {
-        newChart(campCtx, {
-          type: 'line',
-          data: {
-            labels: ['618预热','618爆发','618返场','日常','新品首发','七夕活动'],
-            datasets: [{ label: '活动客诉', data: [180,420,260,120,310,190], borderColor: '#f97316', backgroundColor: 'rgba(249,115,22,0.1)', fill: true, tension: 0.3, pointRadius: 4 }]
-          },
-          options: commonOptions()
-        });
-      }
-      const chCtx = document.getElementById('brandChannelChart');
-      if (chCtx) {
-        newChart(chCtx, {
-          type: 'bar',
-          data: {
-            labels: ['京东','天猫','抖音','拼多多','小红书'],
-            datasets: [
-              { label: '好评', data: [82,79,75,70,88], backgroundColor: '#10b981', borderRadius: 4 },
-              { label: '差评', data: [18,21,25,30,12], backgroundColor: '#ef4444', borderRadius: 4 }
-            ]
-          },
-          options: { ...commonOptions(), scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, max: 100, grid: { color: '#f1f5f9' } } } }
-        });
-      }
-    }
-
-    const sourceTypes = API_DATA.sourceTypes;
-
     function renderTypeChips(source) {
       const container = document.getElementById('typeChipsRow');
       if (!container) return;
@@ -2890,16 +2531,6 @@ if(updatedElement) updatedElement.textContent=new Date(API_DATA.generatedAt).toL
       if(!extra) return;
       const title=ANALYSIS_DASHBOARD_DATA[id].title;
       extra.innerHTML='<div class="module-view-tabs" aria-label="'+title+'视图"><button class="module-view-tab '+(active==='dashboard'?'active':'')+'" type="button" onclick="__showAnalysisDashboard(\''+id+'\')">数据看板</button><button class="module-view-tab '+(active==='detail'?'active':'')+'" type="button" onclick="__showAnalysisDetail(\''+id+'\')">客诉明细</button></div>';
-    }
-    function initLegacyAnalysisModule(id){
-      if(id==='production') initProductionCharts();
-      if(id==='parts') initPartsCharts();
-      if(id==='function') initFunctionCharts();
-      if(id==='customer') initCustomerCharts();
-      if(id==='lifecycle') initLifecycleChart();
-      if(id==='orders') initOrderChart();
-      if(id==='semantic') initSemanticCharts();
-      if(id==='brand') initBrandCharts();
     }
 
     (function(){

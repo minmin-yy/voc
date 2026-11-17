@@ -408,6 +408,24 @@ def dimension_dashboard(dimension: str):
     for field in fields[1:] or fields:
         tag_counter.update(dict(_top(filtered, field, 1000)))
     tags = [name for name, _ in tag_counter.most_common(10)]
+    # 高风险标签：TOP10 标签中，严重原声（安全或 S3/S4）占比 ≥ 整体 2 倍且至少 2 条，
+    # 或负向占比高出整体 10 个百分点以上（全部按数据计算，不写死数量）
+    def _severe(row):
+        return bool(row.get("is_safety")) or str(row.get("severity") or "") in {"3", "4", "S3", "S4"}
+    def _negative(row):
+        return row.get("sentiment") == "负向" or row.get("evaluation_level") == "差评" or bool(row.get("is_safety"))
+    base_n = len(filtered) or 1
+    severe_rate = sum(1 for row in filtered if _severe(row)) / base_n
+    negative_rate = sum(1 for row in filtered if _negative(row)) / base_n
+    risk_tags = []
+    for name in tags:
+        tagged = [row for row in filtered if any(name in (row.get(f) if isinstance(row.get(f), list) else [row.get(f)]) for f in (fields[1:] or fields))]
+        if not tagged:
+            continue
+        sev_n = sum(1 for row in tagged if _severe(row))
+        neg_rate = sum(1 for row in tagged if _negative(row)) / len(tagged)
+        if (sev_n >= 2 and sev_n / len(tagged) >= 2 * severe_rate) or neg_rate >= negative_rate + 0.10:
+            risk_tags.append(name)
     overall = len(filtered)
     dimension_total = sum(1 for row in filtered if any(row.get(field) for field in fields))
     series_keys = [_month_shift(end, offset) for offset in range(-11, 1)]
@@ -424,7 +442,7 @@ def dimension_dashboard(dimension: str):
         "topTags": [{"name": name, "count": count} for name, count in tag_counter.most_common(10)],
         "factor": dimension_total / overall if overall else 0,
         "monthSeries": {key: dimension_months.get(key, 0) for key in series_keys},
-        "summary": {"total": dimension_total, "peakSecondary": secondary_items[0][0] if secondary_items else "暂无数据", "riskTagCount": min(3, len(tags))},
+        "summary": {"total": dimension_total, "peakSecondary": secondary_items[0][0] if secondary_items else "暂无数据", "riskTagCount": len(risk_tags), "riskTags": risk_tags},
     }, {"endMonth": end, "months": 6})
 
 
@@ -499,7 +517,9 @@ def cockpit():
     for (cat, part, brand), grouped in sorted(groups.items(), key=lambda item: -len(item[1])):
         sample = next((row["text"] for row in grouped if row.get("text")), "")
         issue = "漏电" if any("漏电" in (r.get("text") or "") or "麻手" in (r.get("text") or "") for r in grouped) else (
-            "烫伤" if any("烫" in (r.get("text") or "") for r in grouped) else "安全风险"
+            "烫伤" if any("烫" in (r.get("text") or "") for r in grouped) else (
+                Counter(t for r in grouped for t in (r.get("safety_rule_terms") or [])).most_common(1) or [("安全风险", 0)]
+            )[0][0]
         )
         alerts.append({
             "category_l3": cat,
@@ -617,7 +637,8 @@ def presales_insights():
         bucket = by_category[cat]
         themes = []
         for name, count in bucket["themes"].most_common():
-            copy = presales_copy(name, cat)
+            top_product = bucket["products"][name].most_common(1)
+            copy = presales_copy(name, cat, top_product[0][0][0] if top_product else None, count)
             themes.append({
                 "theme": name,
                 "count": count,
@@ -631,11 +652,52 @@ def presales_insights():
             })
         categories.append({"category_l3": cat, "count": unique_by_cat[cat], "themes": themes})
 
+    consult_total = len(consults)
+    for cat in categories:
+        cat["share"] = round(cat["count"] * 100 / consult_total, 1) if consult_total else 0
+        real = [t for t in cat["themes"] if t["theme"] != "其他咨询"] or cat["themes"]
+        for t in cat["themes"]:
+            t["share_in_category"] = round(t["count"] * 100 / cat["count"], 1) if cat["count"] else 0
+        cat["top_theme"] = real[0]["theme"] if real else None
+        cat["top_theme_count"] = real[0]["count"] if real else 0
+        cat["top_theme_share"] = real[0]["share_in_category"] if real else 0
+        cat["product_count"] = len({p["item_title"] for t in cat["themes"] for p in t["products"]})
+    # 最大购买阻力：品类 × 主题 计数最大（排除“其他咨询”）
+    pairs = [(c["category_l3"], t["theme"], t["count"], t["share_in_category"]) for c in categories for t in c["themes"] if t["theme"] != "其他咨询"]
+    pairs.sort(key=lambda item: -item[2])
+    top_pair = pairs[0] if pairs else None
+    month_counter = Counter(_month_key(row["time"]) for row in consults if row.get("time"))
+    all_months = sorted({_month_key(row["time"]) for row in rows if row.get("time")})
+    month = all_months[-1] if all_months else None
+    prev_month = _month_shift(month, -1) if month else None
+    month_n = month_counter.get(month, 0) if month else 0
+    prev_n = month_counter.get(prev_month, 0) if prev_month else 0
+    month_total = sum(1 for row in rows if row.get("time") and _month_key(row["time"]) == month)
+    real_themes = [(n, c) for n, c in theme_counter.most_common() if n != "其他咨询"]
+    top3 = real_themes[:3]
+    theme_mentions = sum(theme_counter.values())
+    theme_trend = {}
+    trend_months = [_month_shift(month, o) for o in range(-5, 1)] if month else []
+    for name, _ in top3:
+        theme_trend[name] = [sum(1 for row in consults if row.get("time") and _month_key(row["time"]) == m and name in row["themes"]) for m in trend_months]
     return _response("/api/v1/analysis/presales", {
+        "month": month,
+        "month_consult": month_n,
+        "month_consult_share": round(month_n * 100 / month_total, 1) if month_total else 0,
+        "prev_month_consult": prev_n,
+        "month_mom": round((month_n - prev_n) * 100 / prev_n, 1) if prev_n else None,
+        "category_count": len(categories),
+        "theme_count": len(real_themes),
+        "top3_themes": [{"theme": n, "count": c} for n, c in top3],
+        "top3_share": round(sum(c for _, c in top3) * 100 / theme_mentions, 1) if theme_mentions else 0,
+        "other_count": theme_counter.get("其他咨询", 0),
+        "top_barrier": {"category_l3": top_pair[0], "theme": top_pair[1], "count": top_pair[2], "share_in_category": top_pair[3]} if top_pair else None,
+        "trend_months": trend_months,
+        "theme_trend": theme_trend,
         "total_voc": total,
         "consult_count": len(consults),
         "consult_share": round(len(consults) * 100 / total, 1) if total else 0,
-        "top_themes": [{"theme": name, "count": count} for name, count in theme_counter.most_common()],
+        "top_themes": [{"theme": name, "count": count, "share": round(count * 100 / theme_mentions, 1) if theme_mentions else 0} for name, count in theme_counter.most_common()],
         "categories": categories,
         "cached": True,
     })
@@ -644,3 +706,85 @@ def presales_insights():
 @bp.get("/data-import/options")
 def data_import_options():
     return _response("/api/v1/data-import/options", {"sourceTypes": SOURCE_TYPES})
+
+
+
+@bp.get("/analysis/action-overview")
+def action_overview():
+    """行动中心 · 营销总览：趋势、渠道×问题热力、优先行动、行动执行，全部由数据库计算。"""
+    from ..models import ActionCard
+
+    rows = _query_rows()
+    filtered, end = _filtered_rows(rows, 6, request.args.get("endMonth"))
+    months = [_month_shift(end, o) for o in range(-5, 1)]
+    def is_neg(row):
+        return row.get("sentiment") == "负向" or row.get("evaluation_level") == "差评" or row.get("is_safety")
+    neg = [row for row in filtered if is_neg(row)]
+    trend = {
+        "labels": [f"{int(m.split('-')[1])}月" for m in months],
+        "values": [sum(1 for row in neg if _month_key(row["time"]) == m) for m in months],
+        "total": [sum(1 for row in filtered if _month_key(row["time"]) == m) for m in months],
+    }
+    # 渠道 × 问题：负向原声里出现最多的问题标签 × 原声最多的渠道，真实计数
+    issue_counter = Counter()
+    for row in neg:
+        for tag in (row.get("function_tag_l2") or [])[:1]:
+            issue_counter[tag] += 1
+    issues = [name for name, _ in issue_counter.most_common(5)]
+    platforms = [name for name, _ in Counter(row.get("platform") or "未知渠道" for row in neg).most_common(5)]
+    heat_rows = []
+    for platform in platforms:
+        values = [sum(1 for row in neg if (row.get("platform") or "未知渠道") == platform and issue in (row.get("function_tag_l2") or [])[:1]) for issue in issues]
+        heat_rows.append({"platform": platform, "values": values})
+    # 渠道负向占比
+    platform_stats = []
+    for platform, total_n in Counter(row.get("platform") or "未知渠道" for row in filtered).most_common():
+        n = sum(1 for row in neg if (row.get("platform") or "未知渠道") == platform)
+        platform_stats.append({"platform": platform, "total": total_n, "negative": n, "share": round(n * 100 / total_n, 1) if total_n else 0})
+    worst = max((p for p in platform_stats if p["total"] >= 20), key=lambda p: p["share"], default=None)
+    # 优先行动：取驾驶舱风险 TOP3（与首页同一口径）
+    risks = cockpit().get_json()["data"]["topRisks"][:3]
+    deadline = {"P0": "24 小时内", "P1": "本周内", "P2": "本月内"}
+    priority_actions = []
+    for item in risks:
+        level = "P0" if item["is_safety"] else ("P1" if item["risk_score"] >= 150 else "P2")
+        priority_actions.append({
+            "title": f"{item['category_l3']} · {item['part'] if item['part'] != '未标明部件' else ''}{item['issue']}",
+            "priority": level,
+            "summary": f"近 6 个月 {item['count']} 条，环比 {item['mom']}，风险分 {item['risk_score']}。",
+            "owner": item["owner_dept"],
+            "deadline": deadline[level],
+            "category_l3": item["category_l3"],
+        })
+    progress = {"待确认": 10, "处理中": 40, "待验证": 75, "已关闭": 100}
+    tasks = []
+    for card in ActionCard.query.order_by(ActionCard.id).all():
+        tasks.append({
+            "id": card.id, "title": card.title, "status": card.status, "owner": card.owner_dept,
+            "progress": progress.get(card.status, 0),
+            "result": f"基线 {card.baseline_count or 0} 条 · {card.priority or ''}",
+        })
+    open_cards = [t for t in tasks if t["status"] != "已关闭"]
+    top = priority_actions[0] if priority_actions else None
+    last, prev = trend["values"][-1], trend["values"][-2] if len(trend["values"]) > 1 else 0
+    mom = round((last - prev) * 100 / prev, 1) if prev else None
+    summary = (
+        f"本月负向/安全原声 {last} 条" + (f"（环比 {mom:+.1f}%）" if mom is not None else "")
+        + (f"；最需优先处理：{top['title']}（{top['priority']}，{top['owner']}）" if top else "")
+        + (f"；负向占比最高渠道：{worst['platform']} {worst['share']}%" if worst else "") + "。"
+    )
+    return _response("/api/v1/analysis/action-overview", {
+        "month": end,
+        "judgement": {"title": "本期核心判断", "summary": summary, "sampleSize": len(filtered)},
+        "kpis": [
+            {"label": "近 6 个月原声", "value": f"{len(filtered):,}", "note": f"负向/安全 {len(neg)} 条"},
+            {"label": "本月负向/安全", "value": str(last), "note": (f"环比 {mom:+.1f}%" if mom is not None else "无上月数据")},
+            {"label": "负向占比最高渠道", "value": worst["platform"] if worst else "—", "note": (f"{worst['negative']}/{worst['total']} 条 · {worst['share']}%" if worst else "样本不足")},
+            {"label": "未关闭行动卡", "value": str(len(open_cards)), "note": f"共 {len(tasks)} 张"},
+        ],
+        "trend": trend,
+        "heatmap": {"issues": issues, "rows": heat_rows},
+        "platforms": platform_stats,
+        "priorityActions": priority_actions,
+        "tasks": tasks,
+    }, {"endMonth": end})

@@ -1,12 +1,11 @@
-// 品牌风险页不新增后端接口：仅聚合已加载的真实看板与品牌客诉数据。
+// 行动中心数据：全部来自后端接口（/analysis/action-overview、/analysis/brand/dashboard、/qa/questions、/actions），不在前端编造数值。
 export function buildBrandRiskAnalysis(apiData) {
   const dashboards = apiData.analysisDashboardData || {};
   const brand = dashboards.brand || {};
   const orders = dashboards.orders || {};
-  const customer = dashboards.customer || {};
   const semantic = dashboards.semantic || {};
-  const monthSeries = apiData.categoryMonthSeries || {};
   const topProducts = apiData.topCategories || [];
+  const ov = apiData.actionOverview || {};
   const leaves = [];
   const collect = nodes => (nodes || []).forEach(node => {
     if (node.children?.length) collect(node.children);
@@ -14,19 +13,11 @@ export function buildBrandRiskAnalysis(apiData) {
   });
   collect(apiData.tagData?.brand || []);
   const evidence = leaves.flatMap(node => node.complaints || []).filter(item => item?.text);
-  const monthKeys = Object.keys(monthSeries).sort().slice(-6);
-  const factor = Number(brand.factor || 0.22);
   const tags = (brand.tags || []).slice(0, 4);
-  const platforms = (brand.secondary || []).slice(0, 4);
-  const total = Number(brand.summary?.total || evidence.length || 0);
-  const riskActions = tags.slice(0, 2).map((tag, index) => ({
-    id: ['activity', 'creator'][index],
-    title: ['核查并修正活动规则', '暂停争议营销话术'][index],
-    priority: 'P0',
-    summary: `${tag}进入品牌风险标签 TOP${index + 1}，需回看渠道客诉证据。`,
-    owner: ['电商运营', '品牌内容'][index],
-    deadline: ['6小时内', '今日完成'][index]
-  }));
+  const platforms = (ov.platforms || []).map(p => p.platform).slice(0, 6);
+  const total = Number(ov.judgement?.sampleSize || brand.summary?.total || evidence.length || 0);
+  // 优先行动：后端按风险 TOP 计算（数量 × 严重度 × 增速，安全置顶）
+  const riskActions = (ov.priorityActions || []).map((item, index) => ({ id: 'risk-' + index, ...item }));
   const qaQuestions = apiData.qaQuestions || [];
   const questions = qaQuestions.length
     ? qaQuestions.map(item => ({
@@ -34,7 +25,7 @@ export function buildBrandRiskAnalysis(apiData) {
         question: item.question,
         context: [item.category_l1, item.category_l2, item.category_l3].filter(Boolean).join(' / ') || item.sku || '问大家',
         repeatCount: item.answer_count || 0,
-        signal: item.platform || '淘宝',
+        signal: item.platform || '未知渠道',
         answers: item.answers || [],
         sku: item.sku,
       }))
@@ -50,28 +41,21 @@ export function buildBrandRiskAnalysis(apiData) {
           answers: item.qa_answers || []
         };
       });
-  const tasks = riskActions.map((item, index) => ({
-    title: item.title, status: ['执行中', '待验证'][index], owner: item.owner,
-    progress: [70, 90][index], result: ['等待下个数据周期验证', '需补充渠道对照组'][index]
-  }));
+  // 行动执行：来自真实行动卡（状态 → 进度）
+  const tasks = (ov.tasks || []).map(item => ({ title: item.title, status: item.status, owner: item.owner || '待分派', progress: item.progress, result: item.result }));
   return {
-    filters: { periods: ['近30天', '近7天', '本季度'], categories: ['全部品类', ...topProducts.slice(0, 3).map(item => item.name)], platforms: ['全部平台', ...platforms] },
+    filters: { periods: ['近30天', '近7天', '本季度'], categories: ['全部品类', ...topProducts.slice(0, 5).map(item => item.name)], platforms: ['全部平台', ...platforms] },
     overview: {
-      judgement: { title: '今日核心判断', summary: `${tags.slice(0, 2).join('、') || '品牌风险'}为当前主要风险；${brand.summary?.peakSecondary || platforms[0] || '核心渠道'}样本占比较高。建议先核验客诉原文，再由人工确认处置方案。`, sampleSize: total },
-      kpis: [
-        { label: '品牌客诉样本', value: total.toLocaleString('zh-CN'), note: '来自品牌营销看板' },
-        { label: '高风险营销标签', value: String(brand.summary?.riskTagCount || tags.length), note: tags.slice(0, 3).join('、') || '—' },
-        { label: '最高风险渠道', value: brand.summary?.peakSecondary || platforms[0] || '—', note: `渠道占比 ${brand.shares?.[0] || 0}%` },
-        { label: '待人工确认行动', value: String(tasks.length), note: '前端聚合生成的草案' }
-      ],
-      trend: { labels: monthKeys.map(key => `${Number(key.split('-')[1])}月`), values: monthKeys.map(key => Math.round(Number(monthSeries[key] || 0) * factor)) },
-      heatmap: { issues: tags, rows: platforms.map((platform, rowIndex) => ({ platform, values: tags.map((_, columnIndex) => Math.max(0, Math.round((brand.shares?.[rowIndex] || 0) * (1.65 - columnIndex * .22)))) })) },
+      judgement: { title: ov.judgement?.title || '本期核心判断', summary: ov.judgement?.summary || '暂无数据', sampleSize: total },
+      kpis: ov.kpis || [],
+      trend: { labels: ov.trend?.labels || [], values: ov.trend?.values || [] },
+      heatmap: { issues: ov.heatmap?.issues || [], rows: ov.heatmap?.rows || [] },
       priorityActions: riskActions, questions: questions.slice(0, 3), tasks
     },
     questions, tasks,
     campaignKpis: [
-      { label: '品牌客诉样本', value: total.toLocaleString('zh-CN'), note: '来自品牌营销看板' },
-      { label: '订单交易客诉', value: Number(orders.summary?.total || 0).toLocaleString('zh-CN'), note: orders.summary?.peakSecondary || '订单接口' },
+      { label: '渠道营销维度原声', value: Number(brand.summary?.total || 0).toLocaleString('zh-CN'), note: '来自渠道与营销看板' },
+      { label: '订单交易维度原声', value: Number(orders.summary?.total || 0).toLocaleString('zh-CN'), note: orders.summary?.peakSecondary ? '最集中：' + orders.summary.peakSecondary : '订单接口' },
       { label: '语义高频主题', value: semantic.tags?.[0] || '—', note: '来自语义分析接口' },
       { label: '活动因果判断', value: '待接入', note: '缺少活动事件与曝光分母' }
     ],
