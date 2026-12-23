@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      // 首屏预取：HTML 一开始解析就请求当前页面的数据接口，与 JS 下载、解析并行，避免串行等待
+      (function () {
+        var board = { home: 1, "": 1, sources: 1, customer: 1, lifecycle: 1, orders: 1, brand: 1, reviews: 1, status: 1, category: 1, production: 1, parts: 1, function: 1 };
+        var extra = { semantic: ["/api/v1/analysis/presales"], actions: ["/api/actions"], sales: ["/api/metrics/sales-review"] };
+        var k = (location.hash.replace(/^#\/?/, "").split(/[?\/]/)[0] || "home");
+        var pre = (window.__pre = {});
+        var get = function (u) { pre[u] = fetch(u, { headers: { Accept: "application/json" } }); pre[u].catch(function () {}); };
+        if (board[k]) {
+          var p = k === "home" || k === "" ? "cockpit" : k;
+          var u = "/api/v1/board/page/" + p;
+          get(u);
+          window.__boardPreload = { page: p, promise: pre[u].then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }) };
+          window.__boardPreload.promise.catch(function () {});
+        }
+        (extra[k] || []).forEach(get);
+        if (k === "status") ["/api/health", "/api/reviews?page_size=1", "/api/v1/dashboard/cockpit", "/api/v1/analysis/action-overview", "/api/actions", "/api/agent/status"].forEach(get);
+        // 预取的 GET 只复用一次；之后的请求照常发出，保证数据实时
+        var orig = window.fetch;
+        window.fetch = function (input, init) {
+          var url = typeof input === "string" ? input : input && input.url;
+          var method = (init && init.method) || (input && input.method) || "GET";
+          if (url && method.toUpperCase() === "GET" && pre[url] && !(init && init.body)) {
+            var pr = pre[url];
+            delete pre[url];
+            return pr.then(function (r) { return r.clone(); }, function () { return orig.call(window, input, init); });
+          }
+          return orig.call(window, input, init);
+        };
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/app/brand/lingji-mark.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>凌玑 AI-VOC · 客户之声分析平台</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

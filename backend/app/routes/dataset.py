@@ -1,22 +1,37 @@
-"""数据导入蓝图：POST /api/dataset/import
+"""数据导入蓝图：POST /api/dataset/import、POST /api/dataset/record
 
 支持：
 - 原有两行表头英文字段模板（.xlsx）
 - 赛题「原声明细」A–J 列中文表头（.xlsx / .csv）
+- 隐私脱敏（手机号 / 身份证 / 邮箱 / 订单号），默认按 PII_MASKING_ENABLED 开启
+- 可选参数 auto_analyze=true：导入后自动触发后台异步打标任务
 不认识的列会被忽略，不再因未知列名 500。
 """
+from __future__ import annotations
+
 import csv
 import io
 from datetime import datetime
 
 import openpyxl
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
 from ..db import db
 from ..models import DatasetInfo
+from ..services.pii import mask_pii_text
 from ..services.product_catalog import resolve_product
 from ..services.taxonomy import brand_from_shop, clean_transcript, infer_touchpoint
+from .analysis import start_analysis_job
+
+
+def _invalidate_board_cache():
+    # 导入或新增原声后，让页面聚合接口的进程内缓存立即失效（其余 worker 通过数据指纹自动感知）
+    try:
+        from .board_pages import invalidate
+        invalidate()
+    except Exception:  # noqa: BLE001
+        pass
 
 bp = Blueprint("dataset", __name__, url_prefix="/api/dataset")
 
@@ -88,6 +103,14 @@ FIELD_ALIASES = {
 }
 
 ALLOWED_FIELDS = {column.name for column in DatasetInfo.__table__.columns} - {"id", "created_at"}
+
+
+def _parse_bool(value, default: bool) -> bool:
+    if value is None or value == "":
+        return default
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _normalize_field(value):
@@ -184,7 +207,7 @@ def _read_tabular(file_storage):
     raise ValueError("仅支持 .xlsx 或 .csv 文件")
 
 
-def _enrich_record(rec):
+def _enrich_record(rec, mask_pii: bool = True):
     catalog = resolve_product(
         rec.get("source_product_id"),
         item_title=rec.get("item_title"),
@@ -197,7 +220,14 @@ def _enrich_record(rec):
         rec["source_product_id"] = catalog["source_product_id"]
     if not rec.get("brand"):
         rec["brand"] = brand_from_shop(rec.get("shop_name"), rec.get("item_title"))
+
     raw, cleaned, turns = clean_transcript(rec.get("customer_transcript"))
+    masked_hits = 0
+    if mask_pii:
+        if raw:
+            raw, _, _ = mask_pii_text(raw)
+        if cleaned:
+            cleaned, masked_hits, _ = mask_pii_text(cleaned)
     if raw:
         rec.setdefault("customer_transcript_raw", raw)
     if cleaned:
@@ -218,7 +248,7 @@ def _enrich_record(rec):
     matched = bool(catalog.get("category_l3") and catalog.get("category_l3") != "待人工确认") or (
         rec.get("category_l3") not in {None, "待人工确认", "未识别"}
     )
-    return rec, matched
+    return rec, matched, masked_hits
 
 
 def _allowed_rec(rec):
@@ -241,12 +271,14 @@ def insert_dataset_record():
     if not rec.get("source_product_id") or not rec.get("customer_transcript"):
         return jsonify({"error": "商品 ID 和客户评价具体内容不能为空"}), 400
 
-    rec, matched = _enrich_record(rec)
+    mask_pii = _parse_bool(payload.get("mask_pii"), bool(current_app.config.get("PII_MASKING_ENABLED", True)))
+    rec, matched, masked_hits = _enrich_record(rec, mask_pii=mask_pii)
     rec = _allowed_rec(rec)
     try:
         row = DatasetInfo(**rec)
         db.session.add(row)
         db.session.commit()
+        _invalidate_board_cache()
     except SQLAlchemyError as exc:
         db.session.rollback()
         return jsonify({"error": f"写入数据库失败：{exc}"}), 500
@@ -260,6 +292,7 @@ def insert_dataset_record():
             "category_l2": row.category_l2,
             "category_l3": row.category_l3,
             "catalog_matched": matched,
+            "pii_masked": masked_hits,
         }
     ), 201
 
@@ -281,6 +314,15 @@ def import_dataset():
     if header_idx is None:
         return jsonify({"error": "未找到表头（应含 原声内容 / 渠道 / customer_transcript 等列）"}), 400
 
+    mask_pii = _parse_bool(
+        request.form.get("mask_pii") or request.args.get("mask_pii"),
+        bool(current_app.config.get("PII_MASKING_ENABLED", True)),
+    )
+    auto_analyze = _parse_bool(
+        request.form.get("auto_analyze") or request.args.get("auto_analyze"),
+        False,
+    )
+
     records = []
     for r, raw in enumerate(table[header_idx + 1 :], start=header_idx + 2):
         rec = {}
@@ -299,6 +341,7 @@ def import_dataset():
     catalog_matched = 0
     catalog_unmatched = 0
     cleaned_br = 0
+    pii_masked_rows = 0
     skipped_dup = 0
     seen_voc_ids = set()
     existing_ids = set()
@@ -319,9 +362,11 @@ def import_dataset():
         if voc_id:
             seen_voc_ids.add(voc_id)
         original = rec.get("customer_transcript") or ""
-        rec, matched = _enrich_record(rec)
+        rec, matched, masked_hits = _enrich_record(rec, mask_pii=mask_pii)
         if original and ("<br" in str(original).lower() or "&lt;br" in str(original).lower()):
             cleaned_br += 1
+        if masked_hits > 0:
+            pii_masked_rows += 1
         catalog_matched += int(bool(matched))
         catalog_unmatched += int(not matched)
         missing = [f for f in REQUIRED_FIELDS if not rec.get(f)]
@@ -335,14 +380,24 @@ def import_dataset():
         return jsonify({
             "imported": 0, "errors": errors, "total": len(records),
             "skipped_dup": skipped_dup, "cleaned_br": cleaned_br,
+            "pii_masked": pii_masked_rows,
         }), 400
 
     try:
         db.session.add_all(DatasetInfo(**rec) for rec in valid)
         db.session.commit()
+        _invalidate_board_cache()
     except SQLAlchemyError as exc:
         db.session.rollback()
         return jsonify({"error": f"写入数据库失败：{exc}"}), 500
+
+    analysis_job = None
+    if auto_analyze:
+        analysis_job = start_analysis_job(
+            current_app._get_current_object(),
+            limit=min(len(valid), 1000),
+            prefer_cache=True,
+        )
 
     unrecognized = [rec.get("item_title") or rec.get("source_product_id") for rec in valid if rec.get("category_l3") == "待人工确认"]
     return jsonify(
@@ -352,14 +407,18 @@ def import_dataset():
             "total": len(records),
             "skipped_dup": skipped_dup,
             "cleaned_br": cleaned_br,
+            "pii_masked": pii_masked_rows,
             "catalog_matched": catalog_matched,
             "catalog_unmatched": catalog_unmatched,
             "unrecognized": unrecognized[:20],
+            "analysis_job": analysis_job,
+            "analysis_job_id": analysis_job.get("job_id") if analysis_job else None,
             "quality": {
                 "read": len(records),
                 "imported": len(valid),
                 "deduplicated": skipped_dup,
                 "br_cleaned": cleaned_br,
+                "pii_masked": pii_masked_rows,
                 "category_recognized_rate": round(catalog_matched / max(len(records), 1), 3),
             },
         }

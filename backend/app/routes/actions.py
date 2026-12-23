@@ -1,12 +1,23 @@
-"""行动卡 API：POST/GET /api/actions，PATCH /api/actions/<id>。"""
+"""行动卡 API：
+- GET/POST /api/actions
+- GET/PATCH /api/actions/<id>
+- POST /api/actions/<id>/notify（钉钉 / 飞书 / 通用 Webhook 待办推送）
+"""
+from __future__ import annotations
+
+import json
+import urllib.error
+import urllib.request
 from collections import Counter
 from datetime import datetime, timedelta
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
 from ..db import db
 from ..models import ActionCard, AnalysisResult, DatasetInfo
+from ..services.stats_verify import evaluate_before_after
+from .auth import can_manage_department
 
 bp = Blueprint("actions", __name__, url_prefix="/api/actions")
 
@@ -35,7 +46,15 @@ def list_actions():
     if request.args.get("dept"):
         query = query.filter(ActionCard.owner_dept == request.args["dept"])
     items = [row.to_dict() for row in query.all()]
-    return jsonify({"items": items, "total": len(items), "statuses": list(STATUSES)})
+    overdue_count = sum(1 for item in items if item.get("is_overdue"))
+    due_soon_count = sum(1 for item in items if item.get("reminder_status") == "即将到期")
+    return jsonify({
+        "items": items,
+        "total": len(items),
+        "overdue_count": overdue_count,
+        "due_soon_count": due_soon_count,
+        "statuses": list(STATUSES),
+    })
 
 
 @bp.post("")
@@ -83,7 +102,7 @@ def _monday(value):
 
 
 def _verification_trend(card: ActionCard) -> dict:
-    """同类原声按周统计。只反映真实发生量，不人工下调。"""
+    """同类原声按周统计 + 改进前后显著性统计检验。只反映真实发生量，不人工下调。"""
     query = (
         db.session.query(DatasetInfo, AnalysisResult)
         .outerjoin(AnalysisResult, AnalysisResult.dataset_info_id == DatasetInfo.id)
@@ -116,7 +135,12 @@ def _verification_trend(card: ActionCard) -> dict:
             continue
         weeks[_monday(when)] += 1
     if not weeks:
-        return {"weeks": [], "similar_count": 0, "note": "暂无同类原声可对照"}
+        return {
+            "weeks": [],
+            "similar_count": 0,
+            "stats": evaluate_before_after([]),
+            "note": "暂无同类原声可对照",
+        }
     start, end = min(weeks), max(weeks)
     series = []
     cursor = start
@@ -124,16 +148,19 @@ def _verification_trend(card: ActionCard) -> dict:
         series.append({"week": cursor.isoformat(), "label": cursor.strftime("%m/%d"), "count": int(weeks.get(cursor, 0))})
         cursor += timedelta(days=7)
     series = series[-16:]
+    split_date = card.created_at.date().isoformat() if card.created_at else None
+    stats = evaluate_before_after(series, split_date=split_date)
     return {
         "weeks": series,
         "similar_count": sum(item["count"] for item in series),
+        "stats": stats,
         "note": "按周统计与本卡同类的原声（同品类/同品牌，并结合问题关键词）。曲线为真实发生量，未人工下调。",
     }
 
 
 @bp.get("/<int:card_id>")
 def get_action(card_id: int):
-    card = ActionCard.query.get(card_id)
+    card = db.session.get(ActionCard, card_id)
     if card is None:
         return jsonify({"error": "行动卡不存在"}), 404
     payload = card.to_dict()
@@ -173,9 +200,12 @@ def get_action(card_id: int):
 
 @bp.patch("/<int:card_id>")
 def update_action(card_id: int):
-    card = ActionCard.query.get(card_id)
+    card = db.session.get(ActionCard, card_id)
     if card is None:
         return jsonify({"error": "行动卡不存在"}), 404
+    if not can_manage_department(card.owner_dept):
+        return jsonify({"error": f"当前账号无权操作「{card.owner_dept or '该部门'}」的行动卡"}), 403
+
     body = request.get_json(silent=True) or {}
     if "status" in body:
         if body["status"] not in STATUSES:
@@ -194,3 +224,72 @@ def update_action(card_id: int):
         db.session.rollback()
         return jsonify({"error": f"更新失败：{exc}"}), 500
     return jsonify(card.to_dict())
+
+
+def _build_webhook_payload(card: ActionCard, webhook_type: str) -> dict:
+    data = card.to_dict()
+    lines = [
+        f"【凌玑AI-VOC 行动卡提醒】#{data['id']} {data['title']}",
+        f"- 优先级：{data['priority'] or 'P1'}｜状态：{data['status']}｜提醒：{data['reminder_status']}",
+        f"- 责任部门：{data['owner_dept'] or '待分派'}｜品类：{data['category_l3'] or '综合'}",
+        f"- 截止日期：{data['due_date'] or '未设置'}｜证据原声：{len(data['evidence_ids'])} 条",
+    ]
+    if data["root_cause_hypothesis"]:
+        lines.append(f"- 根因假设：{data['root_cause_hypothesis']}")
+    text_body = "\n".join(lines)
+
+    wtype = (webhook_type or "feishu").lower()
+    if wtype == "dingtalk":
+        return {
+            "msgtype": "markdown",
+            "markdown": {
+                "title": f"行动卡提醒：{data['title']}",
+                "text": text_body,
+            },
+        }
+    if wtype == "feishu":
+        return {
+            "msg_type": "text",
+            "content": {"text": text_body},
+        }
+    return {"event": "action_card.notify", "card": data, "text": text_body}
+
+
+@bp.post("/<int:card_id>/notify")
+def notify_action(card_id: int):
+    """推送行动卡待办到钉钉 / 飞书 / 通用 Webhook。"""
+    card = db.session.get(ActionCard, card_id)
+    if card is None:
+        return jsonify({"error": "行动卡不存在"}), 404
+    body = request.get_json(silent=True) or {}
+    webhook_url = str(body.get("webhook_url") or current_app.config.get("WEBHOOK_URL") or "").strip()
+    webhook_type = str(body.get("webhook_type") or current_app.config.get("WEBHOOK_TYPE") or "feishu").strip()
+    dry_run = bool(body.get("dry_run", False))
+    payload = _build_webhook_payload(card, webhook_type)
+
+    if dry_run or not webhook_url:
+        return jsonify({
+            "sent": False,
+            "dry_run": True,
+            "webhook_type": webhook_type,
+            "message": "未配置 WEBHOOK_URL，已返回推送消息预览（可在 .env 配置 WEBHOOK_URL 或请求体传入 webhook_url）",
+            "payload": payload,
+        })
+
+    req = urllib.request.Request(
+        webhook_url,
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json; charset=utf-8"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            resp_body = resp.read().decode("utf-8", errors="replace")[:300]
+            return jsonify({
+                "sent": True,
+                "status_code": resp.status,
+                "webhook_type": webhook_type,
+                "response": resp_body,
+            })
+    except urllib.error.URLError as exc:
+        return jsonify({"sent": False, "error": f"Webhook 推送失败：{exc}"}), 502

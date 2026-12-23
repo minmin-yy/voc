@@ -1,12 +1,23 @@
-"""客诉智能分析接口：POST /api/analysis/run、POST /api/analysis/insights。"""
+"""客诉智能分析接口：
+- POST /api/analysis/run（支持同步或 async=true 异步后台队列）
+- GET  /api/analysis/jobs
+- GET  /api/analysis/jobs/<job_id>
+- POST /api/analysis/insights
+"""
+from __future__ import annotations
+
 import json
+import threading
+import uuid
+from datetime import datetime
 from pathlib import Path
 
 from flask import Blueprint, current_app, jsonify, request
 from sqlalchemy import exists
 
 from ..db import db
-from ..models import AnalysisResult, DatasetInfo
+from ..models import AnalysisJob, AnalysisResult, DatasetInfo
+from ..models.analysis_insight import sync_analysis_insights
 from ..services.complaint_analyzer import analyze_dataset_info, generate_complaint_insight, llm_settings
 from ..services.taxonomy import enrich_analysis, rule_insight, rule_tag, safety_hit_terms
 
@@ -16,7 +27,6 @@ CACHE_CANDIDATES = [
     Path(__file__).resolve().parents[3] / "seed" / "voc_demo_analysis.json",
     Path(__file__).resolve().parents[2] / "seed" / "voc_demo_analysis.json",
 ]
-
 
 
 def _safety_rule(records: list[dict]) -> dict:
@@ -80,6 +90,137 @@ def _build_result_payload(item: DatasetInfo, structured=None, source="live") -> 
     payload["model_name"] = payload.get("model_name") or source
     allowed = _analysis_columns()
     return {k: v for k, v in payload.items() if k in allowed}
+
+
+def _analyze_one(item: DatasetInfo, prefer_cache: bool = True) -> AnalysisResult:
+    structured = None
+    source = "live"
+    cached = _cached_tag(item) if prefer_cache else None
+    if cached:
+        structured = cached
+        source = "cache"
+    else:
+        try:
+            structured = analyze_dataset_info(item)
+        except Exception as exc:
+            current_app.logger.warning("模型打标失败，使用规则兜底 dataset_info_id=%s: %s", item.id, exc)
+            structured = None
+            source = "rule"
+    payload = _build_result_payload(item, structured, source=source)
+    ar = AnalysisResult(dataset_info_id=item.id, **payload)
+    db.session.add(ar)
+    db.session.flush()
+    sync_analysis_insights(ar)
+    return ar
+
+
+def _run_job_worker(app, job_id: str, limit: int, prefer_cache: bool) -> None:
+    with app.app_context():
+        job = db.session.get(AnalysisJob, job_id)
+        if job is None:
+            return
+        job.status = "running"
+        job.started_at = datetime.utcnow()
+        db.session.commit()
+
+        try:
+            pending = (
+                DatasetInfo.query
+                .filter(~exists().where(AnalysisResult.dataset_info_id == DatasetInfo.id))
+                .order_by(DatasetInfo.id)
+                .limit(limit)
+                .all()
+            )
+            job.total = len(pending)
+            db.session.commit()
+
+            errors: list[dict] = []
+            for item in pending:
+                try:
+                    _analyze_one(item, prefer_cache=prefer_cache)
+                    job.analyzed += 1
+                    job.processed += 1
+                    db.session.commit()
+                except Exception as exc:  # noqa: BLE001
+                    db.session.rollback()
+                    job = db.session.get(AnalysisJob, job_id)
+                    if job is None:
+                        return
+                    current = str(exc).strip() or exc.__class__.__name__
+                    errors.append({"dataset_info_id": item.id, "error": current[:300]})
+                    job.failed += 1
+                    job.processed += 1
+                    job.errors = errors[-50:]
+                    db.session.commit()
+
+            job.status = "completed" if (job.analyzed > 0 or job.failed == 0) else "failed"
+            job.finished_at = datetime.utcnow()
+            db.session.commit()
+        except Exception as exc:  # noqa: BLE001
+            db.session.rollback()
+            job = db.session.get(AnalysisJob, job_id)
+            if job is not None:
+                job.status = "failed"
+                job.error_message = str(exc)[:500]
+                job.finished_at = datetime.utcnow()
+                db.session.commit()
+
+
+def start_analysis_job(app, limit: int = 100, prefer_cache: bool = True, created_by: str | None = None) -> dict:
+    """创建异步分析任务并启动后台线程执行，返回任务字典。"""
+    pending_count = (
+        DatasetInfo.query
+        .filter(~exists().where(AnalysisResult.dataset_info_id == DatasetInfo.id))
+        .count()
+    )
+    job = AnalysisJob(
+        id=uuid.uuid4().hex[:16],
+        status="queued",
+        total=min(pending_count, limit),
+        processed=0,
+        analyzed=0,
+        failed=0,
+        errors=[],
+    )
+    db.session.add(job)
+    db.session.commit()
+    payload = job.to_dict()
+
+    worker = threading.Thread(
+        target=_run_job_worker,
+        args=(app, job.id, limit, prefer_cache),
+        daemon=True,
+        name=f"voc-analysis-{job.id}",
+    )
+    worker.start()
+    return payload
+
+
+@bp.get("/jobs")
+def list_analysis_jobs():
+    limit = min(max(request.args.get("limit", type=int) or 20, 1), 100)
+    rows = AnalysisJob.query.order_by(AnalysisJob.created_at.desc()).limit(limit).all()
+    remaining = (
+        DatasetInfo.query
+        .filter(~exists().where(AnalysisResult.dataset_info_id == DatasetInfo.id))
+        .count()
+    )
+    return jsonify({"items": [row.to_dict() for row in rows], "remaining": remaining})
+
+
+@bp.get("/jobs/<job_id>")
+def get_analysis_job(job_id: str):
+    job = db.session.get(AnalysisJob, job_id)
+    if job is None:
+        return jsonify({"error": "分析任务不存在"}), 404
+    remaining = (
+        DatasetInfo.query
+        .filter(~exists().where(AnalysisResult.dataset_info_id == DatasetInfo.id))
+        .count()
+    )
+    data = job.to_dict()
+    data["remaining"] = remaining
+    return jsonify(data)
 
 
 @bp.post("/insights")
@@ -153,6 +294,15 @@ def run_analysis():
     if not 1 <= limit <= 1000:
         return jsonify({"error": "limit 必须在 1 到 1000 之间"}), 400
     prefer_cache = bool(body.get("use_cache", True))
+    async_mode = bool(body.get("async", False))
+
+    if async_mode:
+        job = start_analysis_job(
+            current_app._get_current_object(),
+            limit=limit,
+            prefer_cache=prefer_cache,
+        )
+        return jsonify({"async": True, "job_id": job["id"], "job": job}), 202
 
     pending = (
         DatasetInfo.query
@@ -166,21 +316,7 @@ def run_analysis():
     for item in pending:
         current_app.logger.info("开始分析 dataset_info_id=%s", item.id)
         try:
-            structured = None
-            source = "live"
-            cached = _cached_tag(item) if prefer_cache else None
-            if cached:
-                structured = cached
-                source = "cache"
-            else:
-                try:
-                    structured = analyze_dataset_info(item)
-                except Exception as exc:
-                    current_app.logger.warning("模型打标失败，使用规则兜底 dataset_info_id=%s: %s", item.id, exc)
-                    structured = None
-                    source = "rule"
-            payload = _build_result_payload(item, structured, source=source)
-            db.session.add(AnalysisResult(dataset_info_id=item.id, **payload))
+            _analyze_one(item, prefer_cache=prefer_cache)
             db.session.commit()
             analyzed += 1
         except Exception as exc:  # noqa: BLE001

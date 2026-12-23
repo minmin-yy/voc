@@ -1,0 +1,1 @@
+import{h as e,m as t}from"./CartesianChart-C2SUb4CI.js";function n(e){return Array.isArray(e)?e:Array.from(e)}function r(r,i=e){if(r==null)return;let a=n(r);if(a.length===0)return;let o=t(i),s,c;for(let e=0;e<a.length;e++){let t=a[e],n=o(t);n==null||Number.isNaN(n)||typeof n==`symbol`||(c===void 0||n>c)&&(c=n,s=t)}return s}export{n,r as t};

@@ -1,9 +1,11 @@
-"""客户评价管理：聚合 dataset_info 与 analysis_result。"""
+"""客户评价管理：聚合 dataset_info 与最新一条 analysis_result（避免一对多外连接重复行）。"""
+from __future__ import annotations
+
 from datetime import date, datetime
 from decimal import Decimal
 
 from flask import Blueprint, jsonify, request
-from sqlalchemy import asc, desc
+from sqlalchemy import asc, desc, func
 
 from ..db import db
 from ..models import AnalysisResult, DatasetInfo
@@ -31,7 +33,8 @@ ANALYSIS_DETAIL_FIELDS = (
     "production_substage", "part_category", "part_name", "evaluation_level", "emotion_dimension",
     "problem_nature", "keyword_cluster", "appeal_intent", "created_at",
     "voc_type", "sentiment", "severity", "is_safety", "safety_rule_hit", "safety_rule_terms",
-    "owner_dept", "owner_depts", "insights", "purchase_barrier", "model_name",
+    "owner_dept", "owner_depts", "attribution_confidence", "attribution_basis",
+    "insights", "purchase_barrier", "model_name",
 )
 
 
@@ -44,7 +47,7 @@ def _json_value(value):
 
 
 def _serialize(model, fields):
-    return {field: _json_value(getattr(model, field)) for field in fields}
+    return {field: _json_value(getattr(model, field, None)) for field in fields}
 
 
 def _filter_value(query, field, value):
@@ -61,8 +64,20 @@ def list_reviews():
     except (TypeError, ValueError):
         return jsonify({"error": "page 和 page_size 必须是整数"}), 400
 
-    query = db.session.query(DatasetInfo, AnalysisResult).outerjoin(
-        AnalysisResult, AnalysisResult.dataset_info_id == DatasetInfo.id
+    # 子查询取每条 dataset_info 的最新 analysis_result.id，避免重复行
+    latest_ar = (
+        db.session.query(
+            AnalysisResult.dataset_info_id.label("dataset_info_id"),
+            func.max(AnalysisResult.id).label("max_id"),
+        )
+        .group_by(AnalysisResult.dataset_info_id)
+        .subquery()
+    )
+
+    query = (
+        db.session.query(DatasetInfo, AnalysisResult)
+        .outerjoin(latest_ar, latest_ar.c.dataset_info_id == DatasetInfo.id)
+        .outerjoin(AnalysisResult, AnalysisResult.id == latest_ar.c.max_id)
     )
     dataset_filters = {
         "category_l1": DatasetInfo.category_l1, "category_l2": DatasetInfo.category_l2,
@@ -75,6 +90,7 @@ def list_reviews():
         "emotion_dimension": AnalysisResult.emotion_dimension,
         "problem_nature": AnalysisResult.problem_nature,
         "appeal_intent": AnalysisResult.appeal_intent,
+        "owner_dept": AnalysisResult.owner_dept,
     }
     for name, field in {**dataset_filters, **analysis_filters}.items():
         query = _filter_value(query, field, request.args.get(name))
@@ -106,6 +122,8 @@ def list_reviews():
             "emotion_dimension": analysis.emotion_dimension if analysis else None,
             "problem_nature": analysis.problem_nature if analysis else None,
             "appeal_intent": analysis.appeal_intent if analysis else None,
+            "owner_dept": analysis.owner_dept if analysis else None,
+            "attribution_confidence": analysis.attribution_confidence if analysis else None,
             "analysis_status": "analyzed" if analysis else "pending",
         })
     return jsonify({
@@ -119,7 +137,11 @@ def detail_review(dataset_info_id):
     dataset = db.session.get(DatasetInfo, dataset_info_id)
     if dataset is None:
         return jsonify({"error": "评论不存在"}), 404
-    analysis = AnalysisResult.query.filter_by(dataset_info_id=dataset_info_id).order_by(AnalysisResult.id.desc()).first()
+    analysis = (
+        AnalysisResult.query.filter_by(dataset_info_id=dataset_info_id)
+        .order_by(AnalysisResult.id.desc())
+        .first()
+    )
     return jsonify({
         "dataset_info": _serialize(dataset, DATASET_DETAIL_FIELDS),
         "analysis_result": _serialize(analysis, ANALYSIS_DETAIL_FIELDS) if analysis else None,

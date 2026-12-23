@@ -4,6 +4,8 @@
 ``客诉标签分类_整理版.xlsx``。Instructor 会用本 Schema 约束并校验
 Xiaomi MiMo 的结构化输出。
 """
+from __future__ import annotations
+
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -96,6 +98,7 @@ class ComplaintAnalysis(BaseModel):
     function_tag_l2: list[FunctionTag] = Field(min_length=1, description="对应一级标签的功能二级子标签，可多选")
     production_stage: ProductionStage | None = Field(default=None, description="可归因时选择生产一级环节")
     production_substage: ProductionSubstage | None = Field(default=None, description="必须与生产一级环节匹配")
+    attribution_basis: str | None = Field(default=None, description="生产环节归因依据，无可靠依据则留空")
     part_category: list[PartCategory] = Field(default_factory=list, description="原文明确或可可靠推断的部件大类")
     part_name: list[PartName] = Field(default_factory=list, description="原文明确或可可靠推断的具体部件")
     evaluation_level: Literal["好评", "中评", "差评", "疑问", "无意义"] = Field(

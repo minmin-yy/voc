@@ -2,6 +2,8 @@
 
 对应 schema.sql 中的 analysis_result 表。
 """
+from __future__ import annotations
+
 from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -52,6 +54,7 @@ class AnalysisResult(db.Model):
     safety_rule_hit: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     safety_rule_terms: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
     attribution_confidence: Mapped[str | None] = mapped_column(String(10))
+    attribution_basis: Mapped[str | None] = mapped_column(Text)
     purchase_barrier: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
     selling_point: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
     insights: Mapped[object | None] = mapped_column(JSONB)

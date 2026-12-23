@@ -1,0 +1,64 @@
+/* 凌玑品牌层：只改语义 token，不改组件代码。石板灰为主，橙色只做强调 */
+:root {
+  --color-accent-50:  var(--color-orange-50);
+  --color-accent-100: var(--color-orange-100);
+  --color-accent-200: var(--color-orange-200);
+  --color-accent-300: var(--color-orange-300);
+  --color-accent-400: var(--color-orange-400);
+  --color-accent-500: var(--color-orange-500);
+  --color-accent-600: var(--color-orange-600);
+  --color-accent-700: var(--color-orange-700);
+  --color-accent-800: var(--color-orange-800);
+  --color-accent-900: var(--color-orange-900);
+  --color-accent-950: var(--color-orange-950);
+  /* 全站图表语义色：chart-1 = 强调（橙），chart-2 = 主序列（石板灰），其余只在需要区分多组时使用 */
+  --color-chart-1: var(--color-orange-400);
+  --color-chart-1-active: var(--color-orange-500);
+  --color-chart-2: var(--color-slate-400);
+  --color-chart-2-active: var(--color-slate-500);
+  --color-chart-3: var(--color-slate-300);
+  --color-chart-3-active: var(--color-slate-400);
+  --color-chart-4: var(--color-orange-200);
+  --color-chart-4-active: var(--color-orange-300);
+  --color-chart-5: var(--color-slate-600);
+  --color-chart-5-active: var(--color-slate-700);
+  --color-chart-6: var(--color-orange-500);
+  --color-chart-6-active: var(--color-orange-600);
+  --color-chart-7: var(--color-orange-300);
+  --color-chart-7-active: var(--color-orange-400);
+  --color-chart-8: var(--color-slate-200);
+  --color-chart-8-active: var(--color-slate-300);
+  --color-chart-9: var(--color-stone-300);
+  --color-chart-9-active: var(--color-stone-400);
+  /* 全站文字不小于 14px：caption 系列统一提到 14px */
+  --text-caption-1-regular: 0.875rem;
+  --text-caption-1-regular--line-height: 1.25rem;
+  --text-caption-1-medium: 0.875rem;
+  --text-caption-1-medium--line-height: 1.25rem;
+  --text-caption-1-semibold: 0.875rem;
+  --text-caption-1-semibold--line-height: 1.25rem;
+  --text-caption-1-bold: 0.875rem;
+  --text-caption-1-bold--line-height: 1.25rem;
+  /* 投影可读性：最小字号 14px */
+  --text-caption-2-regular: 0.875rem;
+  --text-caption-2-medium: 0.875rem;
+  --text-caption-2-semibold: 0.875rem;
+  --text-caption-2-bold: 0.875rem;
+  --text-body-2-regular: 0.875rem;
+  --text-body-2-medium: 0.875rem;
+  --text-body-2-semibold: 0.875rem;
+  --text-body-2-bold: 0.875rem;
+  --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
+}
+html, body { font-family: var(--font-sans); }
+.md-answer h1, .md-answer h2, .md-answer h3 { font-weight: 600; margin: 14px 0 6px; font-size: 16px; color: var(--color-text-primary); }
+.md-answer p { margin: 6px 0; line-height: 1.7; }
+.md-answer ul, .md-answer ol { padding-left: 20px; margin: 6px 0; list-style: disc; }
+.md-answer ol { list-style: decimal; }
+.md-answer li { margin: 3px 0; line-height: 1.65; }
+.md-answer table { border-collapse: collapse; margin: 8px 0; font-size: 13px; width: 100%; }
+.md-answer th, .md-answer td { border: 1px solid var(--color-border-button-default); padding: 5px 8px; text-align: left; }
+.md-answer th { background: var(--color-background-secondary-default); font-weight: 600; }
+.md-answer strong { font-weight: 600; color: var(--color-text-primary); }
+.md-answer blockquote { border-left: 3px solid var(--color-orange-300); padding-left: 10px; color: var(--color-text-secondary); margin: 8px 0; }
+@media print { aside, .no-print { display: none !important; } main { padding: 0 !important; } }

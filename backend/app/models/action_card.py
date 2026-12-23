@@ -1,4 +1,8 @@
 """行动卡：问题 → 证据 → 责任部门 → 状态闭环。"""
+from __future__ import annotations
+
+from datetime import date
+
 from sqlalchemy import BigInteger, Date, DateTime, Numeric, String, Text, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -26,7 +30,21 @@ class ActionCard(db.Model):
     created_at: Mapped[object] = mapped_column(DateTime, nullable=False, server_default=func.now())
     updated_at: Mapped[object] = mapped_column(DateTime, nullable=False, server_default=func.now(), onupdate=func.now())
 
+    def _reminder_fields(self) -> dict:
+        if self.status == "已关闭":
+            return {"days_remaining": None, "is_overdue": False, "reminder_status": "已关闭"}
+        if not self.due_date:
+            return {"days_remaining": None, "is_overdue": False, "reminder_status": "未设截止日"}
+        due = self.due_date.date() if hasattr(self.due_date, "date") else self.due_date
+        delta = (due - date.today()).days
+        if delta < 0:
+            return {"days_remaining": delta, "is_overdue": True, "reminder_status": "已逾期"}
+        if delta <= 3:
+            return {"days_remaining": delta, "is_overdue": False, "reminder_status": "即将到期"}
+        return {"days_remaining": delta, "is_overdue": False, "reminder_status": "正常"}
+
     def to_dict(self) -> dict:
+        reminder = self._reminder_fields()
         return {
             "id": self.id,
             "title": self.title,
@@ -44,4 +62,5 @@ class ActionCard(db.Model):
             "baseline_count": self.baseline_count,
             "created_at": self.created_at.isoformat(sep=" ", timespec="seconds") if self.created_at else None,
             "updated_at": self.updated_at.isoformat(sep=" ", timespec="seconds") if self.updated_at else None,
+            **reminder,
         }

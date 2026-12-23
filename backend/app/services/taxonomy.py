@@ -1,4 +1,8 @@
-"""小家电行业标签规则：安全词表、品类识别、部门路由、规则打标。"""
+"""小家电行业标签规则：安全词表、品类识别、部门路由、规则打标。
+
+支持从数据库 `rule_config` 表动态加载覆盖规则（安全词表、标题品类规则、部门路由、部件同义词），
+未配置或离线/单测环境下自动回退到本模块内置默认值。
+"""
 from __future__ import annotations
 
 import re
@@ -28,6 +32,24 @@ SAFETY_WORDS = (
     "爆炸", "爆了", "焦糊味", "异味刺鼻", "烧焦",
 )
 
+DEFAULT_ROUTING_RULES = {
+    "T1": "电商运营",
+    "T2": "仓储物流",
+    "T3": "品质部",
+    "T4": "品质部",
+    "T5": "客服中心",
+    "T6": "品质部",
+    "T7": "品牌营销",
+}
+
+DEFAULT_PART_SYNONYMS: list[dict[str, Any]] = [
+    {"keywords": ["烤盘", "炸篮", "滤篮"], "category": "功能执行件", "part": "滤网/滤篮", "categories_l3": ["空气炸锅"]},
+    {"keywords": ["内锅", "陶瓷胆", "紫砂胆"], "category": "容器内胆", "part": "内胆/锅体（炖锅/饭煲）", "categories_l3": ["电饭煲", "电炖锅"]},
+    {"keywords": ["发热底盘", "加热盘"], "category": "加热系统", "part": "发热盘（壶/锅类）", "categories_l3": []},
+    {"keywords": ["温控开关", "防干烧"], "category": "传感与保护", "part": "温控器（双金属片/NTC）", "categories_l3": []},
+    {"keywords": ["胶圈", "硅胶圈", "皮圈"], "category": "密封与紧固", "part": "密封圈/密封垫", "categories_l3": []},
+]
+
 CONSULT_HINTS = ("吗", "么", "多大", "多少", "能不能", "可以做", "内径", "容量", "噪音大吗", "有优惠", "保修吗")
 FAULT_HINTS = ("坏了", "不工作", "不加热", "不转", "漏水", "异响", "掉皮", "掉涂层", "涂层", "掉漆", "开裂", "充不进", "不出雾", "不过电",
                "连不上", "配网失败", "联网失败", "掉线", "耗电太", "太费电", "塑料味", "异味", "色差", "划痕", "按键失灵", "不启动", "没反应",
@@ -36,6 +58,12 @@ SERVICE_HINTS = ("客服不回", "不理人", "推诿", "维修慢", "一直不�
 LOGISTICS_HINTS = ("破损", "碎了", "漏发", "少发", "快递", "包装", "送到就坏", "物流", "赠品", "缺配件", "少了一个", "配件没", "发货", "还没到", "配送", "送货")
 SUGGEST_HINTS = ("建议", "希望", "要是能", "最好能", "最好加", "能不能出", "期待")
 PRAISE_HINTS = ("好用", "喜欢", "推荐", "五星", "满意", "不错", "好评", "回购", "超爱", "绝了", "惊喜", "性价比高", "颜值")
+# 噪音/震动类负面体验：原先不在任何问题词表中，容易被“希望/建议”等词带进 T7
+NOISE_HINTS = ("噪音", "噪声", "异响", "声音大", "声音很大", "声音太", "声音越来越", "响声", "太吵", "很吵", "吵死", "吵得",
+               "震动", "振动", "抖动", "拖拉机")
+# 否定形式的噪音描述不算问题（如“噪音不大”“不吵”“声音很小”）
+NOISE_NEGATIONS = ("噪音不大", "噪音很小", "噪音小", "没有噪音", "无噪音", "声音不大", "声音很小", "声音小", "不吵", "不震动", "震动小",
+                  "噪音比想象中小", "噪音比想象的小", "噪音比预期小", "声音比想象中小", "噪音低", "声音轻")
 EXPERIENCE_HINTS = ("难清洗", "难用", "操作复杂", "容量虚", "虚标", "说明书", "看不懂", "不好清洗", "清洗麻烦", "难清洁", "死角", "不会用", "太复杂", "太重", "线太短")
 
 TITLE_RULES = [
@@ -63,6 +91,86 @@ SHOP_BRAND = [
 
 BR_RE = re.compile(r"(?i)<br\s*/?>|&lt;br\s*/?&gt;")
 
+_RULE_CACHE: dict[str, Any] = {}
+
+
+def get_default_rules() -> dict[str, Any]:
+    """返回所有可配置规则的默认结构，供规则管理接口展示与重置。"""
+    return {
+        "safety_words": list(SAFETY_WORDS),
+        "title_rules": [{"keyword": kw, "categories": list(cats)} for kw, cats in TITLE_RULES],
+        "routing_rules": dict(DEFAULT_ROUTING_RULES),
+        "part_synonyms": [dict(item) for item in DEFAULT_PART_SYNONYMS],
+    }
+
+
+def invalidate_rule_cache(rule_key: str | None = None) -> None:
+    """清空规则内存缓存（单条或全部）。"""
+    if rule_key is None:
+        _RULE_CACHE.clear()
+    else:
+        _RULE_CACHE.pop(rule_key, None)
+
+
+def _get_rule_override(rule_key: str, default: Any) -> Any:
+    if rule_key in _RULE_CACHE:
+        cached = _RULE_CACHE[rule_key]
+        return default if cached is None else cached
+    try:
+        from flask import has_app_context
+        if not has_app_context():
+            return default
+        from ..models.rule_config import RuleConfig
+
+        row = RuleConfig.query.filter_by(rule_key=rule_key, is_active=True).first()
+        if row is not None and row.payload is not None:
+            _RULE_CACHE[rule_key] = row.payload
+            return row.payload
+        _RULE_CACHE[rule_key] = None
+        return default
+    except Exception:  # noqa: BLE001
+        return default
+
+
+def active_safety_words() -> tuple[str, ...]:
+    raw = _get_rule_override("safety_words", None)
+    if isinstance(raw, list) and raw:
+        cleaned = [str(w).strip() for w in raw if str(w).strip()]
+        if cleaned:
+            return tuple(cleaned)
+    return SAFETY_WORDS
+
+
+def active_title_rules() -> list[tuple[str, tuple[str, str, str]]]:
+    raw = _get_rule_override("title_rules", None)
+    if isinstance(raw, list) and raw:
+        parsed: list[tuple[str, tuple[str, str, str]]] = []
+        for item in raw:
+            if isinstance(item, dict) and item.get("keyword") and isinstance(item.get("categories"), list) and len(item["categories"]) == 3:
+                cats = item["categories"]
+                parsed.append((str(item["keyword"]), (str(cats[0]), str(cats[1]), str(cats[2]))))
+        if parsed:
+            return parsed
+    return TITLE_RULES
+
+
+def active_routing_rules() -> dict[str, str]:
+    raw = _get_rule_override("routing_rules", None)
+    if isinstance(raw, dict) and raw:
+        merged = dict(DEFAULT_ROUTING_RULES)
+        for k, v in raw.items():
+            if str(v).strip():
+                merged[str(k)] = str(v).strip()
+        return merged
+    return DEFAULT_ROUTING_RULES
+
+
+def active_part_synonyms() -> list[dict[str, Any]]:
+    raw = _get_rule_override("part_synonyms", None)
+    if isinstance(raw, list):
+        return [item for item in raw if isinstance(item, dict) and item.get("keywords") and item.get("part")]
+    return DEFAULT_PART_SYNONYMS
+
 
 def clean_transcript(raw: Any) -> tuple[str | None, str | None, int]:
     """保留原文，清洗 <br> / HTML，返回 (raw, cleaned, turns)。"""
@@ -80,7 +188,7 @@ def classify_title(title: str | None) -> tuple[str, str, str] | None:
     if not title:
         return None
     text = str(title)
-    for keyword, cats in TITLE_RULES:
+    for keyword, cats in active_title_rules():
         if keyword in text:
             return cats
     return None
@@ -112,13 +220,13 @@ def infer_touchpoint(source_voc_type: str | None, platform: str | None = None) -
 def is_safety_text(text: str | None) -> bool:
     if not text:
         return False
-    return any(word in text for word in SAFETY_WORDS)
+    return any(word in text for word in active_safety_words())
 
 
 def safety_hit_terms(text: str | None) -> list[str]:
     if not text:
         return []
-    return [word for word in SAFETY_WORDS if word in text]
+    return [word for word in active_safety_words() if word in text]
 
 
 BARRIER_THEMES = [
@@ -134,7 +242,6 @@ BARRIER_THEMES = [
     ("联网App", ("App", "app", "APP", "联网", "连手机", "WiFi", "wifi")),
 ]
 
-# 主题话术模板：按主题选择，{cat}/{product}/{n} 由数据填充（品类、该主题最常被问的商品、近 6 个月咨询条数）
 PRESALES_COPY = {
     "容量": {
         "faq": "近 6 个月 {n} 条咨询问到容量：在「{product}」详情页首屏加实物尺寸/内径示意图，并换算成可放入的食物或适用面积，不要只写升数。",
@@ -195,6 +302,13 @@ def presales_copy(theme: str, category: str | None = None, product: str | None =
     return {"theme": theme, "faq": base["faq"].format(**fill), "script": base["script"].format(**fill)}
 
 
+def has_noise_complaint(text: str) -> bool:
+    cleaned = text
+    for neg in NOISE_NEGATIONS:
+        cleaned = cleaned.replace(neg, "")
+    return any(w in cleaned for w in NOISE_HINTS)
+
+
 def infer_voc_type(text: str, source_voc_type: str | None = None) -> str:
     if is_safety_text(text):
         return "T6"
@@ -205,15 +319,21 @@ def infer_voc_type(text: str, source_voc_type: str | None = None) -> str:
     src = source_voc_type or ""
     has_fault = any(w in text for w in FAULT_HINTS)
     is_consult_src = "咨询" in src or src == "问大家"
-    if any(w in text for w in EXPERIENCE_HINTS) and not is_consult_src:
+    noise = has_noise_complaint(text)
+    if (any(w in text for w in EXPERIENCE_HINTS) or noise) and not is_consult_src:
         return "T4"
-    if ("建议" in src or any(w in text for w in SUGGEST_HINTS)) and not has_fault:
+    has_praise = any(w in text for w in PRAISE_HINTS)
+    # 「希望/建议」单独出现不等于表扬或建议：投诉里常有“希望上门检测/希望尽快处理”。
+    # 只有明确正面表达，或建议类措辞且没有任何负面问题时，才归 T7。
+    negative = (has_fault or noise or any(w in text for w in EXPERIENCE_HINTS)
+                or any(w in text for w in ("差评", "不满", "失望", "太差", "退款", "退货", "换货", "投诉", "检测", "维修", "上门")))
+    if not negative and ("建议" in src or any(w in text for w in SUGGEST_HINTS)):
         return "T7"
     if "咨询" in src or src == "问大家" or (any(w in text for w in CONSULT_HINTS) and not has_fault):
         return "T1"
-    if any(w in text for w in PRAISE_HINTS) and not has_fault and not any(w in text for w in EXPERIENCE_HINTS):
+    if has_praise and not negative:
         return "T7"
-    if any(w in text for w in EXPERIENCE_HINTS):
+    if any(w in text for w in EXPERIENCE_HINTS) or noise:
         return "T4"
     if any(w in text for w in FAULT_HINTS):
         return "T3"
@@ -225,20 +345,13 @@ def infer_voc_type(text: str, source_voc_type: str | None = None) -> str:
 
 
 def route_owner(voc_type: str | None, is_safety: bool, production_stage: str | None = None) -> str:
+    routing = active_routing_rules()
     if is_safety or voc_type == "T6":
-        return "品质部"
-    if voc_type == "T1":
-        return "电商运营"
-    if voc_type == "T2":
-        return "仓储物流"
-    if voc_type == "T5":
-        return "客服中心"
-    if voc_type == "T7":
-        return "品牌营销"
-    if production_stage == "设计研发":
+        return routing.get("T6", "品质部")
+    if production_stage == "设计研发" and voc_type in {"T3", "T4"}:
         return "研发"
-    if voc_type in {"T3", "T4"}:
-        return "品质部"
+    if voc_type and voc_type in routing:
+        return routing[voc_type]
     return "品质部"
 
 
@@ -269,7 +382,7 @@ def _function_from_text(text: str, voc_type: str) -> tuple[str, list[str]]:
         (("漏水", "漏汁"), "C3", ["漏水"]),
         (("耗电太", "太费电", "电费"), "C2", ["耗电高"]),
         (("吸力变小", "续航"), "C2", ["续航/吸力衰减"]),
-        (("异响", "噪音大", "声音大", "太吵", "声音越来越大", "拖拉机"), "C2", ["噪音大"]),
+        (NOISE_HINTS, "C2", ["噪音大"]),
         (("不加热", "不热", "不烧水", "加热慢"), "C1", ["不加热"]),
         (("不出雾",), "C1", ["不出雾"]),
         (("充不进", "不充电"), "C3", ["自动断电"]),
@@ -308,6 +421,16 @@ def _function_from_text(text: str, voc_type: str) -> tuple[str, list[str]]:
 
 def _parts_from_text(text: str, category_l3: str | None) -> tuple[list[str], list[str]]:
     cat = category_l3 or ""
+    for rule in active_part_synonyms():
+        kws = rule.get("keywords") or []
+        cats_limit = rule.get("categories_l3") or []
+        if cats_limit and cat not in cats_limit:
+            continue
+        if any(str(w) in text for w in kws if str(w).strip()):
+            part = str(rule.get("part") or "").strip()
+            part_cat = str(rule.get("category") or "结构壳体").strip()
+            if part:
+                return [part_cat], [part]
     if any(w in text for w in ("涂层", "掉皮", "内胆", "锅烂")) and cat in {"电饭煲", "电炖锅"}:
         return ["容器内胆"], ["内胆/锅体（炖锅/饭煲）"]
     if any(w in text for w in ("涂层", "掉皮", "炸篮")) and cat == "空气炸锅":
@@ -370,14 +493,14 @@ def _sentiment(text: str, voc_type: str, source_sentiment: str | None) -> tuple[
     if source_sentiment in {"正向", "中性", "负向"}:
         level = {"正向": "好评", "中性": "中评", "负向": "差评"}[source_sentiment]
         return source_sentiment, level, "平静" if source_sentiment != "负向" else "厌恶", "改进建议"
-    return "中性", "中评", "平静", "无明确诉求" if False else "改进建议"
-
+    return "中性", "中评", "平静", "改进建议"
 
 
 def _split_insights(text: str, category_l3: str | None, primary_voc: str, l1: str, l2: list[str],
                     part_name: list[str], safety: bool, safety_terms: list[str]) -> list[dict]:
     """一条原声拆成多个观点，分别对应部门（至少覆盖 产品+客服 这类组合）。"""
     insights: list[dict] = []
+    routing = active_routing_rules()
 
     def add(voc, code, tags, dept, phrase=""):
         insights.append({
@@ -393,27 +516,27 @@ def _split_insights(text: str, category_l3: str | None, primary_voc: str, l1: st
 
     if safety:
         tags = l2 if l1 == "C4" else (["漏电"] if any(t in ("漏电", "麻手", "触电", "带电") for t in safety_terms) else ["烫伤"] if any("烫" in t for t in safety_terms) else ["冒烟"] if any("烟" in t or "火" in t for t in safety_terms) else ["漏电"])
-        add("T6", "C4", tags, "品质部", " / ".join(safety_terms) or "安全风险")
+        add("T6", "C4", tags, routing.get("T6", "品质部"), " / ".join(safety_terms) or "安全风险")
     elif primary_voc in {"T3", "T4"} or any(w in text for w in FAULT_HINTS):
-        add(primary_voc if primary_voc in {"T3", "T4"} else "T3", l1 if l1 not in {"C7", "C8", "C10"} else "C3",
+        voc_code = primary_voc if primary_voc in {"T3", "T4"} else "T3"
+        add(voc_code, l1 if l1 not in {"C7", "C8", "C10"} else "C3",
             l2 if l1 not in {"C7", "C8", "C10"} else _function_from_text(text, "T3")[1],
-            "品质部")
+            routing.get(voc_code, "品质部"))
     if any(w in text for w in SERVICE_HINTS):
-        add("T5", "C7", ["不理人"] if any(w in text for w in ("不回", "不理", "没人")) else ["维修慢"] if "维修" in text else ["价保纠纷"] if any(w in text for w in ("价保", "差价")) else ["态度差"] if any(w in text for w in ("态度", "敷衍")) else ["推诿"], "客服中心")
+        add("T5", "C7", ["不理人"] if any(w in text for w in ("不回", "不理", "没人")) else ["维修慢"] if "维修" in text else ["价保纠纷"] if any(w in text for w in ("价保", "差价")) else ["态度差"] if any(w in text for w in ("态度", "敷衍")) else ["推诿"], routing.get("T5", "客服中心"))
     if any(w in text for w in LOGISTICS_HINTS) and not safety:
         t2 = (["破损"] if any(w in text for w in ("破损", "碎了")) else ["赠品缺失"] if "赠品" in text
               else ["漏发"] if any(w in text for w in ("漏发", "少发", "缺配件", "少了一个", "配件没")) else ["送货慢"] if any(w in text for w in ("慢", "还没到", "延迟")) else ["包装简陋"])
-        add("T2", "C9" if t2 == ["赠品缺失"] else "C8", t2, "仓储物流" if t2 != ["赠品缺失"] else "电商运营")
+        add("T2", "C9" if t2 == ["赠品缺失"] else "C8", t2, routing.get("T2", "仓储物流") if t2 != ["赠品缺失"] else routing.get("T1", "电商运营"))
     if (primary_voc == "T1" or ("咨询" in text or any(w in text for w in CONSULT_HINTS))) and not safety and not any(w in text for w in FAULT_HINTS):
-        add("T1", "C10", l2 if l1 == "C10" else ["使用咨询"], "电商运营")
+        add("T1", "C10", l2 if l1 == "C10" else ["使用咨询"], routing.get("T1", "电商运营"))
     if primary_voc == "T7" and not insights:
         if any(w in text for w in SUGGEST_HINTS):
             add("T7", "C10", ["功能建议"], "研发")
         else:
-            add("T7", "C10", ["好评"], "品牌营销")
+            add("T7", "C10", ["好评"], routing.get("T7", "品牌营销"))
     if not insights:
         add(primary_voc, l1, l2, route_owner(primary_voc, safety))
-    # 去重（同 voc_type + 部门）
     uniq = []
     seen = set()
     for item in insights:
@@ -444,16 +567,19 @@ def rule_tag(text: str, *, category_l3: str | None = None, source_voc_type: str 
         sentiment = "中性"
         l1, l2 = _function_from_text(text, "T1")
     severity = 4 if safety else 3 if voc_type in {"T3", "T5"} and any(w in text for w in ("退", "没法用", "用不了")) else 2 if voc_type in {"T3", "T4", "T2", "T5"} else 1
-    stage, sub = None, None
-    conf = None
+    stage, sub, conf, basis = None, None, None, None
     if safety:
         stage, sub, conf = "生产制造", "组装", "中"
+        basis = "命中安全词表（需品质部复核绝缘/装配批次，暂按中置信度参考）"
     elif any(w in text for w in ("涂层", "掉皮")):
         stage, sub, conf = "原材料", "涂层", "高"
+        basis = "原文直接描述内胆/炸篮涂层脱落或掉皮，直接指向原材料涂层工艺"
     elif voc_type == "T2":
         stage, sub, conf = "包装运输", "包装防护", "高"
+        basis = "原文明确涉及破损/漏发/物流包装异常，直接指向包装运输环节"
     elif voc_type == "T1":
         stage, sub, conf = "购买咨询", "功能咨询" if "能" in text else "效果咨询", "高"
+        basis = "售前购买咨询原声，直接对应购买咨询环节"
     nature = {
         "T1": "功能不符", "T2": "服务问题", "T3": "质量缺陷", "T4": "体验不佳",
         "T5": "服务问题", "T6": "材质安全", "T7": "功能不符",
@@ -468,7 +594,6 @@ def rule_tag(text: str, *, category_l3: str | None = None, source_voc_type: str 
     owner_depts = list(dict.fromkeys([item["owner_dept"] for item in insights if item.get("owner_dept")]))
     if not owner_depts:
         owner_depts = [route_owner(voc_type, safety, stage)]
-    # 多标签时二级标签合并，一级仍保留主标签
     all_l2 = list(dict.fromkeys([*(l2 or []), *[tag for item in insights for tag in (item.get("function_tag_l2") or [])]]))
     return {
         "function_tag_l1": l1,
@@ -491,6 +616,7 @@ def rule_tag(text: str, *, category_l3: str | None = None, source_voc_type: str 
         "owner_dept": owner_depts[0],
         "owner_depts": owner_depts,
         "attribution_confidence": conf,
+        "attribution_basis": basis,
         "purchase_barrier": barriers,
         "selling_point": ["好用"] if voc_type == "T7" else [],
         "insights": insights,
@@ -523,6 +649,12 @@ def enrich_analysis(text: str, payload: dict, *, category_l3: str | None = None,
         result["severity"] = 4
     result["owner_dept"] = result.get("owner_dept") or route_owner(voc, safety, result.get("production_stage"))
     result["attribution_confidence"] = result.get("attribution_confidence") or fallback.get("attribution_confidence")
+    if not result.get("attribution_basis"):
+        if fallback.get("attribution_basis"):
+            result["attribution_basis"] = fallback["attribution_basis"]
+        elif result.get("production_stage"):
+            stage_desc = f"{result['production_stage']}/{result.get('production_substage') or '综合'}"
+            result["attribution_basis"] = f"模型结合上下文推断归因于「{stage_desc}」"
     result["purchase_barrier"] = result.get("purchase_barrier") or fallback.get("purchase_barrier") or []
     result["selling_point"] = result.get("selling_point") or []
     result["safety_rule_hit"] = bool(fallback.get("safety_rule_hit") or safety_hit_terms(text))
@@ -538,7 +670,6 @@ def rule_insight(label: str, records: list[dict]) -> dict:
     """离线洞察：根据样本统计生成结论与建议。"""
     n = len(records)
     texts = [str(r.get("content") or r.get("text") or "") for r in records]
-    joined = " ".join(texts)
     safety_n = sum(1 for t in texts if is_safety_text(t))
     coating_n = sum(1 for t in texts if any(w in t for w in ("涂层", "掉皮", "掉漆")))
     consult_n = sum(1 for t in texts if any(w in t for w in CONSULT_HINTS) and not any(w in t for w in FAULT_HINTS))

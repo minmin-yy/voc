@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onUnmounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
+  fetchAnalysisJob,
   runComplaintAnalysis,
   uploadDatasetFile,
+  type AnalysisJobStatus,
   type AnalysisRunResult,
   type ImportResult,
   type ImportRowError,
@@ -11,18 +13,67 @@ import {
 
 const fileList = ref<File[]>([])
 const uploading = ref(false)
+const autoAnalyze = ref(true)
 const result = ref<ImportResult | null>(null)
 const errorRows = ref<ImportRowError[]>([])
 const analyzing = ref(false)
 const analysisResult = ref<AnalysisRunResult | null>(null)
+const currentJob = ref<AnalysisJobStatus | null>(null)
+let pollTimer: number | null = null
+
+function stopPolling() {
+  if (pollTimer !== null) {
+    window.clearInterval(pollTimer)
+    pollTimer = null
+  }
+}
+
+onUnmounted(stopPolling)
+
+function startJobPolling(jobId: string) {
+  stopPolling()
+  analyzing.value = true
+  const poll = async () => {
+    try {
+      const job = await fetchAnalysisJob(jobId)
+      currentJob.value = job
+      if (job.status === 'completed' || job.status === 'failed') {
+        stopPolling()
+        analyzing.value = false
+        analysisResult.value = {
+          requested: job.total,
+          analyzed: job.analyzed,
+          failed: job.failed,
+          remaining: job.remaining,
+          errors: job.errors || [],
+          job_id: job.job_id,
+          status: job.status,
+        }
+        if (job.status === 'completed' && job.analyzed > 0) {
+          ElMessage.success(`后台打标完成：成功 ${job.analyzed} 条，失败 ${job.failed} 条`)
+        } else if (job.status === 'failed') {
+          ElMessage.error(job.error_message || '后台打标任务失败')
+        } else {
+          ElMessage.info('没有待分析的数据')
+        }
+      }
+    } catch {
+      stopPolling()
+      analyzing.value = false
+    }
+  }
+  void poll()
+  pollTimer = window.setInterval(poll, 1500)
+}
 
 function beforeUpload(file: File): boolean {
-  if (!file.name.toLowerCase().endsWith('.xlsx')) {
-    ElMessage.error('仅支持 .xlsx 文件')
+  const lower = file.name.toLowerCase()
+  if (!lower.endsWith('.xlsx') && !lower.endsWith('.csv')) {
+    ElMessage.error('仅支持 .xlsx 或 .csv 文件')
     return false
   }
-  if (file.size > 10 * 1024 * 1024) {
-    ElMessage.error('文件不能超过 10MB')
+  if (file.size > 20 * 1024 * 1024) {
+    ElMessage.error('文件不能超过 20MB')
     return false
   }
   return true
@@ -31,8 +82,14 @@ function beforeUpload(file: File): boolean {
 async function handleAnalysis() {
   analyzing.value = true
   analysisResult.value = null
+  currentJob.value = null
   try {
-    const res = await runComplaintAnalysis()
+    const res = await runComplaintAnalysis(100, true)
+    if (res.job_id) {
+      ElMessage.info('已提交后台异步打标任务，正在实时同步进度…')
+      startJobPolling(res.job_id)
+      return
+    }
     analysisResult.value = res
     if (res.analyzed > 0) {
       ElMessage.success(`已完成 ${res.analyzed} 条客诉分析`)
@@ -41,10 +98,10 @@ async function handleAnalysis() {
     } else {
       ElMessage.info('没有待分析的数据')
     }
+    analyzing.value = false
   } catch (err: unknown) {
     const detail = (err as { response?: { data?: { error?: string } } })?.response?.data?.error
     ElMessage.error(detail || '智能分析失败，请检查大模型配置和后端日志')
-  } finally {
     analyzing.value = false
   }
 }
@@ -62,20 +119,24 @@ function onExceed() {
 async function handleUpload() {
   const file = fileList.value[0]
   if (!file) {
-    ElMessage.warning('请先选择 xlsx 文件')
+    ElMessage.warning('请先选择 .xlsx 或 .csv 文件')
     return
   }
   uploading.value = true
   result.value = null
   errorRows.value = []
   try {
-    const res = await uploadDatasetFile(file)
+    const res = await uploadDatasetFile(file, autoAnalyze.value)
     result.value = res
-    errorRows.value = res.errors
+    errorRows.value = res.errors || []
     if (res.imported > 0) {
       ElMessage.success(`成功导入 ${res.imported} 条记录`)
+      if (res.analysis_job_id) {
+        ElMessage.info('已自动触发后台打标任务，正在同步进度…')
+        startJobPolling(res.analysis_job_id)
+      }
     } else {
-      ElMessage.warning('没有数据被导入')
+      ElMessage.warning('没有新数据被导入（可能已去重或存在格式错误）')
     }
   } catch (err: unknown) {
     const detail = (err as { response?: { data?: { error?: string } } })?.response?.data?.error
@@ -94,16 +155,15 @@ async function handleUpload() {
       </template>
 
       <p class="tip">
-        上传 <code>.xlsx</code> 文件（支持原来的中文表头+英文字段名两行模板，也支持只含
-        <code>product_id</code> / “商品id” 的简化模板），数据将写入 <code>dataset_info</code> 表。
-        商品 ID 会从商品目录自动补齐 SKU 和一/二/三级品类；其他字段可选填。
+        上传 <code>.xlsx</code> 或 <code>.csv</code> 文件（支持两行表头模板、含 <code>product_id</code> 的简化模板及赛题「原声明细」A–J 列表头），
+        数据经自动去重、清洗与隐私脱敏后写入 <code>dataset_info</code> 表，并从商品目录补齐 SKU 与品类。
       </p>
 
       <el-upload
         drag
         :auto-upload="false"
         :limit="1"
-        accept=".xlsx"
+        accept=".xlsx,.csv"
         :on-change="onFileChange"
         :on-exceed="onExceed"
         :file-list="fileList"
@@ -117,11 +177,12 @@ async function handleUpload() {
           将文件拖到此处，或<em>点击选择文件</em>
         </div>
         <template #tip>
-          <div class="el-upload__tip">仅支持 xlsx，大小不超过 10MB</div>
+          <div class="el-upload__tip">支持 .xlsx / .csv，大小不超过 20MB</div>
         </template>
       </el-upload>
 
       <div class="actions">
+        <el-checkbox v-model="autoAnalyze">导入完成后自动启动后台 AI 打标</el-checkbox>
         <el-button type="primary" :loading="uploading" @click="handleUpload">
           {{ uploading ? '导入中…' : '开始导入' }}
         </el-button>
@@ -129,11 +190,20 @@ async function handleUpload() {
 
       <div v-if="result" class="result">
         <el-descriptions :column="3" border>
-          <el-descriptions-item label="总计">
+          <el-descriptions-item label="读取总计">
             {{ result.total }}
           </el-descriptions-item>
           <el-descriptions-item label="成功导入">
             <el-tag type="success" size="small">{{ result.imported }}</el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="去重跳过">
+            {{ result.skipped_dup ?? 0 }}
+          </el-descriptions-item>
+          <el-descriptions-item label="脱敏条数">
+            {{ result.pii_masked ?? 0 }}
+          </el-descriptions-item>
+          <el-descriptions-item v-if="result.catalog_matched !== undefined" label="目录匹配">
+            {{ result.catalog_matched }}
           </el-descriptions-item>
           <el-descriptions-item label="错误行">
             <el-tag v-if="errorRows.length" type="danger" size="small">
@@ -141,16 +211,10 @@ async function handleUpload() {
             </el-tag>
             <span v-else>0</span>
           </el-descriptions-item>
-          <el-descriptions-item v-if="result.catalog_matched !== undefined" label="目录匹配">
-            {{ result.catalog_matched }}
-          </el-descriptions-item>
-          <el-descriptions-item v-if="result.catalog_unmatched" label="目录未匹配">
-            <el-tag type="warning" size="small">{{ result.catalog_unmatched }}</el-tag>
-          </el-descriptions-item>
         </el-descriptions>
 
         <el-table v-if="errorRows.length" :data="errorRows" border class="error-table">
-          <el-table-column prop="row" label="Excel 行号" width="120" />
+          <el-table-column prop="row" label="行号" width="120" />
           <el-table-column prop="error" label="错误原因" />
         </el-table>
       </div>
@@ -158,15 +222,27 @@ async function handleUpload() {
 
     <el-card shadow="never" class="analysis-card">
       <template #header>
-        <span>客诉智能分析</span>
+        <span>客诉智能分析（后台异步队列）</span>
       </template>
       <p class="tip">
-        调用 Xiaomi MiMo，对尚未生成结果的 <code>dataset_info</code> 数据进行结构化整理，并写入
-        <code>analysis_result</code> 表。每次最多处理 100 条，已分析数据会自动跳过。
+        使用当前配置的大模型（优先 <code>AGENT_*</code> / DeepSeek，其次 <code>MIMO_*</code>）与小家电规则引擎，
+        对尚未生成结果的 <code>dataset_info</code> 数据进行异步批量结构化打标，并同步写入
+        <code>analysis_result</code> 与观点级 <code>analysis_insight</code> 表。
       </p>
       <el-button type="success" :loading="analyzing" @click="handleAnalysis">
-        {{ analyzing ? '分析中，请勿关闭页面…' : '开始智能分析' }}
+        {{ analyzing ? '后台打标进行中…' : '启动异步智能分析' }}
       </el-button>
+
+      <div v-if="currentJob" class="job-progress">
+        <div class="job-progress-meta">
+          <span>任务状态：{{ currentJob.status }}</span>
+          <span>已处理 {{ currentJob.processed }} / {{ currentJob.total }}（成功 {{ currentJob.analyzed }}，失败 {{ currentJob.failed }}）</span>
+        </div>
+        <el-progress
+          :percentage="currentJob.progress_pct"
+          :status="currentJob.status === 'failed' ? 'exception' : (currentJob.status === 'completed' ? 'success' : undefined)"
+        />
+      </div>
 
       <el-descriptions v-if="analysisResult" :column="4" border class="analysis-result">
         <el-descriptions-item label="本批读取">{{ analysisResult.requested }}</el-descriptions-item>
@@ -193,7 +269,7 @@ async function handleUpload() {
 
 <style scoped>
 .import-page {
-  max-width: 720px;
+  max-width: 760px;
   margin: 0 auto;
 }
 
@@ -210,6 +286,11 @@ async function handleUpload() {
 
 .actions {
   margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .result {
@@ -222,6 +303,18 @@ async function handleUpload() {
 
 .analysis-card {
   margin-top: 20px;
+}
+
+.job-progress {
+  margin-top: 16px;
+}
+
+.job-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #606266;
+  margin-bottom: 6px;
 }
 
 .analysis-result {

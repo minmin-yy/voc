@@ -141,6 +141,8 @@ def _query_rows():
             "safety_rule_terms": getattr(analyzed, "safety_rule_terms", None) or [] if analyzed else [],
             "owner_dept": getattr(analyzed, "owner_dept", None) if analyzed else None,
             "owner_depts": getattr(analyzed, "owner_depts", None) or ([getattr(analyzed, "owner_dept", None)] if analyzed and getattr(analyzed, "owner_dept", None) else []) if analyzed else [],
+            "attribution_confidence": getattr(analyzed, "attribution_confidence", None) if analyzed else None,
+            "attribution_basis": getattr(analyzed, "attribution_basis", None) if analyzed else None,
             "insights": getattr(analyzed, "insights", None) or [] if analyzed else [],
             "purchase_barrier": getattr(analyzed, "purchase_barrier", None) or [] if analyzed else [],
         })
@@ -188,6 +190,8 @@ def _complaint(row: dict) -> dict:
         "part_name": row.get("part_name") or [],
         "owner_dept": row.get("owner_dept"),
         "owner_depts": row.get("owner_depts") or ([row.get("owner_dept")] if row.get("owner_dept") else []),
+        "attribution_confidence": row.get("attribution_confidence"),
+        "attribution_basis": row.get("attribution_basis"),
         "insights": row.get("insights") or [],
         "function_tag_l2": row.get("function_tag_l2") or [],
         "item_title": row.get("item_title"),
@@ -402,24 +406,42 @@ def dimension_dashboard(dimension: str):
     rows = _query_rows()
     filtered, end = _filtered_rows(rows, 6, request.args.get("endMonth"))
     fields = _dimension_fields(dimension)
+    high_conf_only = (
+        dimension == "production"
+        and str(request.args.get("high_confidence_only", "false")).strip().lower() in {"1", "true", "yes"}
+    )
+    all_production_count = sum(1 for row in filtered if row.get("production_stage")) if dimension == "production" else None
+    high_conf_count = (
+        sum(1 for row in filtered if row.get("production_stage") and row.get("attribution_confidence") == "高")
+        if dimension == "production"
+        else None
+    )
+    active_filtered = (
+        [row for row in filtered if row.get("attribution_confidence") == "高"]
+        if high_conf_only
+        else filtered
+    )
+    active_rows = (
+        [row for row in rows if row.get("attribution_confidence") == "高"]
+        if high_conf_only
+        else rows
+    )
     primary = fields[0]
-    secondary_items = _top(filtered, primary, 6)
+    secondary_items = _top(active_filtered, primary, 6)
     tag_counter = Counter()
     for field in fields[1:] or fields:
-        tag_counter.update(dict(_top(filtered, field, 1000)))
+        tag_counter.update(dict(_top(active_filtered, field, 1000)))
     tags = [name for name, _ in tag_counter.most_common(10)]
-    # 高风险标签：TOP10 标签中，严重原声（安全或 S3/S4）占比 ≥ 整体 2 倍且至少 2 条，
-    # 或负向占比高出整体 10 个百分点以上（全部按数据计算，不写死数量）
     def _severe(row):
         return bool(row.get("is_safety")) or str(row.get("severity") or "") in {"3", "4", "S3", "S4"}
     def _negative(row):
         return row.get("sentiment") == "负向" or row.get("evaluation_level") == "差评" or bool(row.get("is_safety"))
-    base_n = len(filtered) or 1
-    severe_rate = sum(1 for row in filtered if _severe(row)) / base_n
-    negative_rate = sum(1 for row in filtered if _negative(row)) / base_n
+    base_n = len(active_filtered) or 1
+    severe_rate = sum(1 for row in active_filtered if _severe(row)) / base_n
+    negative_rate = sum(1 for row in active_filtered if _negative(row)) / base_n
     risk_tags = []
     for name in tags:
-        tagged = [row for row in filtered if any(name in (row.get(f) if isinstance(row.get(f), list) else [row.get(f)]) for f in (fields[1:] or fields))]
+        tagged = [row for row in active_filtered if any(name in (row.get(f) if isinstance(row.get(f), list) else [row.get(f)]) for f in (fields[1:] or fields))]
         if not tagged:
             continue
         sev_n = sum(1 for row in tagged if _severe(row))
@@ -427,14 +449,14 @@ def dimension_dashboard(dimension: str):
         if (sev_n >= 2 and sev_n / len(tagged) >= 2 * severe_rate) or neg_rate >= negative_rate + 0.10:
             risk_tags.append(name)
     overall = len(filtered)
-    dimension_total = sum(1 for row in filtered if any(row.get(field) for field in fields))
+    dimension_total = sum(1 for row in active_filtered if any(row.get(field) for field in fields))
     series_keys = [_month_shift(end, offset) for offset in range(-11, 1)]
     dimension_months = Counter(
         _month_key(row["time"])
-        for row in rows
+        for row in active_rows
         if row["time"] and any(row.get(field) for field in fields)
     )
-    return _response(f"/api/v1/analysis/{dimension}/dashboard", {
+    data_payload = {
         "title": DIMENSION_TITLES[dimension],
         "secondary": [name for name, _ in secondary_items],
         "shares": _shares(secondary_items),
@@ -443,7 +465,12 @@ def dimension_dashboard(dimension: str):
         "factor": dimension_total / overall if overall else 0,
         "monthSeries": {key: dimension_months.get(key, 0) for key in series_keys},
         "summary": {"total": dimension_total, "peakSecondary": secondary_items[0][0] if secondary_items else "暂无数据", "riskTagCount": len(risk_tags), "riskTags": risk_tags},
-    }, {"endMonth": end, "months": 6})
+    }
+    if dimension == "production":
+        data_payload["highConfidenceOnly"] = high_conf_only
+        data_payload["highConfidenceCount"] = high_conf_count
+        data_payload["allProductionCount"] = all_production_count
+    return _response(f"/api/v1/analysis/{dimension}/dashboard", data_payload, {"endMonth": end, "months": 6, "highConfidenceOnly": high_conf_only})
 
 
 @bp.get("/analysis/<dimension>/complaints")
@@ -456,7 +483,17 @@ def dimension_complaints(dimension: str):
         return jsonify({"error": "months 必须是 1 到 24 的整数"}), 400
     rows = _query_rows()
     filtered, end = _filtered_rows(rows, months, request.args.get("endMonth"))
-    return _response(f"/api/v1/analysis/{dimension}/complaints", {"dimension": dimension, "tree": _dimension_tree(dimension, filtered)}, {"endMonth": end, "months": request.args.get("months", 6)})
+    high_conf_only = (
+        dimension == "production"
+        and str(request.args.get("high_confidence_only", "false")).strip().lower() in {"1", "true", "yes"}
+    )
+    if high_conf_only:
+        filtered = [row for row in filtered if row.get("attribution_confidence") == "高"]
+    return _response(
+        f"/api/v1/analysis/{dimension}/complaints",
+        {"dimension": dimension, "highConfidenceOnly": high_conf_only, "tree": _dimension_tree(dimension, filtered)},
+        {"endMonth": end, "months": request.args.get("months", 6), "highConfidenceOnly": high_conf_only},
+    )
 
 
 @bp.get("/qa/questions")
@@ -788,3 +825,113 @@ def action_overview():
         "priorityActions": priority_actions,
         "tasks": tasks,
     }, {"endMonth": end})
+
+
+@bp.get("/analysis/insights/summary")
+def insights_summary():
+    """观点级独立表（analysis_insight）聚合统计：按责任部门、原声类型、功能标签、安全命中统计。"""
+    from ..models import AnalysisInsight
+
+    total_insights = AnalysisInsight.query.count()
+    analyzed_records = AnalysisResult.query.count()
+    dept_rows = (
+        AnalysisInsight.query.with_entities(AnalysisInsight.owner_dept, func.count(AnalysisInsight.id))
+        .group_by(AnalysisInsight.owner_dept)
+        .order_by(func.count(AnalysisInsight.id).desc())
+        .all()
+    )
+    voc_rows = (
+        AnalysisInsight.query.with_entities(AnalysisInsight.voc_type, func.count(AnalysisInsight.id))
+        .group_by(AnalysisInsight.voc_type)
+        .order_by(func.count(AnalysisInsight.id).desc())
+        .all()
+    )
+    tag_rows = (
+        AnalysisInsight.query.with_entities(AnalysisInsight.function_tag_l1, func.count(AnalysisInsight.id))
+        .group_by(AnalysisInsight.function_tag_l1)
+        .order_by(func.count(AnalysisInsight.id).desc())
+        .all()
+    )
+    safety_hits = AnalysisInsight.query.filter_by(rule_hit=True).count()
+    return _response("/api/v1/analysis/insights/summary", {
+        "total_insights": total_insights,
+        "analyzed_records": analyzed_records,
+        "avg_insights_per_record": round(total_insights / analyzed_records, 2) if analyzed_records else 0,
+        "safety_rule_hits": safety_hits,
+        "by_dept": [{"dept": dept or "待分派", "count": int(cnt)} for dept, cnt in dept_rows],
+        "by_voc_type": [{"voc_type": vt or "未分类", "count": int(cnt)} for vt, cnt in voc_rows],
+        "by_function_l1": [
+            {"code": code or "未分类", "label": FUNCTION_LABELS.get(code, code or "未分类"), "count": int(cnt)}
+            for code, cnt in tag_rows
+        ],
+    })
+
+
+@bp.post("/analysis/presales/generate")
+def generate_presales_advice():
+    """售前咨询实时 AI 生成 FAQ 与客服话术（大模型不可用时自动回退模板）。"""
+    from ..services.complaint_analyzer import generate_presales_copy, llm_settings
+    from ..services.taxonomy import classify_barriers, presales_copy
+
+    body = request.get_json(silent=True) or {}
+    category = str(body.get("category_l3") or body.get("category") or "").strip()
+    theme = str(body.get("theme") or "").strip()
+    product = str(body.get("product") or "").strip() or None
+    use_ai = bool(body.get("use_ai", True))
+    if not theme:
+        return jsonify({"error": "theme 不能为空"}), 400
+
+    samples = [str(s).strip() for s in (body.get("samples") or []) if str(s).strip()]
+    count = body.get("count")
+    if not samples:
+        rows = _query_rows()
+        matched = []
+        for row in rows:
+            if category and row.get("category_l3") != category:
+                continue
+            text = row.get("text") or ""
+            barriers = row.get("purchase_barrier") or classify_barriers(text)
+            if theme in barriers or (theme == "其他咨询" and row.get("voc_type") == "T1"):
+                matched.append(text)
+                if not product and row.get("item_title"):
+                    product = row.get("item_title")
+        samples = matched[:15]
+        if count is None:
+            count = len(matched)
+
+    settings = llm_settings()
+    if use_ai and samples and settings.get("api_key"):
+        try:
+            result = generate_presales_copy(
+                category=category or "小家电",
+                theme=theme,
+                samples=samples,
+                product=product,
+                count=count,
+            )
+            return jsonify({
+                "theme": theme,
+                "category_l3": category,
+                "faq": result.faq,
+                "script": result.script,
+                "key_points": result.key_points,
+                "sample_count": len(samples),
+                "source": "ai",
+                "provider": settings["provider"],
+                "model": settings["model"],
+            })
+        except Exception:
+            pass
+
+    fallback = presales_copy(theme, category or None, product, count)
+    return jsonify({
+        "theme": theme,
+        "category_l3": category,
+        "faq": fallback["faq"],
+        "script": fallback["script"],
+        "key_points": [],
+        "sample_count": len(samples),
+        "source": "template",
+        "provider": "模板兜底",
+        "model": "rule-template",
+    })
